@@ -1,0 +1,16 @@
+---
+description: No spend without authorization; TimesFM reserved before call; no custody
+alwaysApply: true
+---
+
+# Financial protection and no-custody (P16, P26, A1–A4, G-005, G-018)
+
+The owner has not authorized a budget for this app. **Do not enable TimesFM in production without a written cap.**
+
+- A dashboard or prompt is not a limit. Limits are code that refuses the call.
+- Before any usage-based call (TimesFM HTTPS, Hugging Face, Stripe, Resend beyond logs): reserve worst-case cost, or keep the path **off**.
+- `TIMESFM_API_URL` without a reservation module is a blocking constitution finding.
+- Allowlist TimesFM hosts (`*.workers.dev`, localhost). Any `https://` is SSRF, not configuration.
+- Nothing raises a limit, tops up credit, or switches to a dearer model by itself.
+- TradeSafe does not hold trade funds. Stripe, when wired, charges only for a digital report SKU. Payment for goods stays at the trader's bank.
+- `FIRST_SKU_PRICE_USD` is planned, not live. Do not take payment until the owner authorizes Stripe.

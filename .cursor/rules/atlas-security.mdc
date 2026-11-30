@@ -1,0 +1,31 @@
+---
+description: Fail-closed auth, tenant scope, no header impersonation, no secret fallbacks
+globs: "{app,lib,worker}/**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# Security (Galileo S1–S6, S9–S11, G-014)
+
+```ts
+// ❌ BAD — ChatGPT hosting header is not a session on a public Worker
+return (await getSessionUser()) ?? (await getHeaderUser());
+
+// ✅ GOOD — session cookie only, unless a dedicated ChatGPT adapter verifies the platform
+return getSessionUser();
+```
+
+```ts
+// ❌ BAD — fail-open when the secret is unset
+if (secret && header !== secret) deny();
+
+// ✅ GOOD
+if (!secret || header !== secret) deny();
+```
+
+- Authorization is checked **inside every handler**. Middleware is not enough.
+- Tokens and roles are positive allow-lists, never "anything that is not X".
+- Every query that returns customer data is scoped to the caller's org or email.
+- No secret fallbacks (`JWT_SECRET ?? "dev"`). Missing env throws.
+- No wildcard CORS in production.
+- Client errors are generic. Reset tokens never return in JSON.
+- Signup, login, listing, and quote stay behind Turnstile in production (`origin/main` already does). Do not ship this tree's unauthenticated forms as the live Worker.

@@ -1,0 +1,28 @@
+---
+description: Imports at top; exhaustive switch never-defaults; no inline imports
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# TypeScript invariants
+
+Place imports at the top of the module. No `await import()` inside functions except a documented circular-dependency break.
+
+```ts
+// ❌ BAD — silences exhaustiveness
+default: {
+  const _exhaustive: never = action as never;
+}
+
+// ❌ BAD — drops unknown variants on the floor
+default:
+  return role.replaceAll("_", " ");
+
+// ✅ GOOD
+default: {
+  const _never: never = action;
+  return _never;
+}
+```
+
+Money, permissions, authentication, and score totals are ordinary TypeScript, not an LLM judge.

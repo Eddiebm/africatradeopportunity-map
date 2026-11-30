@@ -1,0 +1,18 @@
+---
+description: Governing Atlas constitution — authority, no deploy, no spend, no rewrite, no merge
+alwaysApply: true
+---
+
+# Africa Trade Atlas constitution
+
+Order of authority, highest first: the owner's **current** instruction; financial and security rules; this constitution; project files; tool defaults.
+
+- **No production deploys.** Do not run `wrangler deploy`, `npm run deploy`, or GitHub deploy jobs. A prior "deploy everything" is cancelled.
+- **Do not merge `laptop-snapshot` onto `main`.** `origin/main` is production (Turnstile, deals, Comtrade ranking). Enforce on this tree; note production gaps without merging.
+- **No unauthorized expenditure.** TimesFM, Stripe, Resend, Hugging Face, and new Cloudflare resources need an amount, purpose, and period in chat first.
+- **No major rewrites.** Targeted repair of the failing part, then re-check (Galileo P21).
+- **Do not fabricate** buyers, prices, trade flows, testimonials, or live counterparties.
+- **No custody.** TradeSafe does not hold trade funds, run escrow, or complete a shipment.
+- Imports at top of files. Exhaustive `switch` over unions uses `const _never: never = x` in `default`. Never `as never` to silence it.
+
+A check that did not run is **DID NOT RUN**, never a pass. Instruction files are not controls — put the rule in a test or `scripts/constitution-check.mjs`.

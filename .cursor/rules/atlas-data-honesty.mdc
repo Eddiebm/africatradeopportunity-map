@@ -1,0 +1,23 @@
+---
+description: No fabricated buyers, prices, or flows; unknown stays unknown; forecasts labeled
+globs: "{lib/intelligence,lib/prices,lib/forecast,lib/matching,lib/opportunities,lib/reports,app}/**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# Data honesty (P11, P12, E5, E6, L-40)
+
+Never invent a buyer, bid, price, harvest window, or trade flow. If the source is missing, mark it missing or omit it.
+
+```ts
+// ❌ BAD — parser invents a product and a confidence floor
+return { product: product || text.slice(0, 80), volume: volume || "unspecified", confidence: 40 };
+
+// ✅ GOOD — empty fields stay empty; confidence starts at 0
+return { product: product || "", volume: volume || "", confidence: 0, notes };
+```
+
+- Desk briefs ship only when `isCompleteBrief` is true (named source, as-of, URL, measured quantity).
+- Comtrade unit values and FX are fetched or absent. Do not substitute a "typical" price.
+- Forecasts are statistical projections, not purchase orders. Public copy says **TradeSafe Predictions**, never TimesFM, unless the owner asks for the engine name.
+- `usedTimesfm` is true only after a successful model response with forecast values.
+- Matching scores must not add free completeness points to empty listings.

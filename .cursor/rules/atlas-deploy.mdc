@@ -1,0 +1,14 @@
+---
+description: Deploy safety — wrong Worker, wrong account, merge-deploys, laptop-snapshot
+globs: "{wrangler.jsonc,worker/**,.github/**,package.json,scripts/**}"
+alwaysApply: false
+---
+
+# Deploy safety (H1, H2, L-30, L-46, G-015)
+
+- Production Worker is **tradesafe-africa**. This tree's `wrangler.jsonc` `name` is `africatradeopportunity-map`. Do not deploy this tree at all.
+- Confirm `wrangler whoami` account matches the Worker account **before** any future authorized deploy. A same-named D1 on the wrong account is a known Forge/Atlas failure.
+- Schema and secrets the safety control needs are applied **before** the code that fail-closes on them.
+- A GitHub check does not stop Cloudflare from deploying. A gate that must hold also runs in the build (`prebuild` / this repo's constitution check).
+- `origin/main` CI deploys on push to `main`. Do not merge `laptop-snapshot` there.
+- Do not add a deploy job to this branch.
