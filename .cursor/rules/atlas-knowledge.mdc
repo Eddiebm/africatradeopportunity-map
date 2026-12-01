@@ -1,0 +1,22 @@
+---
+description: Six knowledge states; unknown stays unknown; no silent zeros
+globs: "{lib/intelligence,lib/prices,lib/opportunities,lib/reports,app}/**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# Knowledge states (S09, S10, E6)
+
+Every material fact is one of: `confirmed`, `supplied-unverified`, `missing`, `not-yet-known`, `not-applicable`, `withheld`. Absence is not a number.
+
+```ts
+// ❌ BAD — empty worksheet / missing freight becomes $0 profit
+const freight = cost?.freight || 0;
+const landed = (cost?.supplierCost || 0) + freight;
+
+// ✅ GOOD — unknown lines stay unknown; block "ready" status
+if (cost?.freight == null) return { landed: null, knowledge: "missing" };
+```
+
+- Historical Comtrade is not a live bid. A fallback screening figure is not `confirmed`.
+- `REFERENCE_LANES` must not supply buy/sell/freight when official rows are missing (`allowFallbackGoods: true` is a defect).
+- Demo or seed numbers are isolated and labeled. They never join production listings.

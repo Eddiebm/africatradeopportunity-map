@@ -1,5 +1,6 @@
 import { africaCountries } from "../africa-countries";
 import { hs2Catalog } from "../hs-catalog";
+import { knowledgeForValue } from "../intelligence/types";
 import { FEATURED_PRODUCTS, productLabel } from "../prices/catalog";
 import type { ParsedOrder } from "./types";
 
@@ -121,6 +122,7 @@ export function parseOrderText(raw: string, home: string): ParsedOrder {
       targetPrice: "",
       contact: "",
       confidence: 0,
+      knowledge: "not-yet-known",
       notes: ["Paste the full WhatsApp text — product, volume, and the two countries."],
     };
   }
@@ -138,7 +140,7 @@ export function parseOrderText(raw: string, home: string): ParsedOrder {
   if (!contact) notes.push("A phone or email stays private until verification.");
   if (origin === destination) notes.push("Say the origin and destination countries.");
 
-  let confidence = 40;
+  let confidence = 0;
   if (product) confidence += 20;
   if (volume) confidence += 15;
   if (origin !== destination) confidence += 15;
@@ -147,14 +149,15 @@ export function parseOrderText(raw: string, home: string): ParsedOrder {
 
   return {
     role,
-    product: product || text.slice(0, 80),
+    product: product || "",
     hsCode,
     origin,
     destination,
-    volume: volume || "unspecified",
+    volume: volume || "",
     targetPrice,
     contact,
     confidence: Math.min(95, confidence),
+    knowledge: knowledgeForValue(product),
     notes,
   };
 }

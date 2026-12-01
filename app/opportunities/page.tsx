@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { africaCountries } from "../../lib/africa-countries";
-import { MONTH_NAMES } from "../../lib/intelligence/types";
-import type { OpportunityPack, ParsedOrder } from "../../lib/opportunities/types";
+import { MONTH_NAMES, knowledgeLabel } from "../../lib/intelligence/types";
+import { isCurrentOpportunityPack, type OpportunityPack, type ParsedOrder } from "../../lib/opportunities/types";
+import SiteHeader from "../components/SiteHeader";
 
 const HOMES: string[] = africaCountries.map(([name]) => name);
 
@@ -43,6 +44,11 @@ export default function Opportunities() {
     fetch(`/api/opportunities?home=${encodeURIComponent(home)}&month=${month}`)
       .then((response) => response.json())
       .then((body: OpportunityPack) => {
+        if (!isCurrentOpportunityPack(body)) {
+          setPack(null);
+          setState("Opportunity snapshot is a different version than this page. Refresh or open the country report.");
+          return;
+        }
         setPack(body);
         setState("");
       })
@@ -103,34 +109,21 @@ export default function Opportunities() {
     setPaste("");
     setParsed(null);
     const next = await fetch(`/api/opportunities?home=${encodeURIComponent(home)}&month=${month}`).then((r) => r.json()) as OpportunityPack;
-    setPack(next);
+    if (isCurrentOpportunityPack(next)) setPack(next);
+    else setPack(null);
   }
 
   return (
     <main className="finder">
-      <header>
-        <div className="brand">
-          <i>TS</i>
-          <span>
-            <b>TradeSafe Africa</b>
-            <small>Opportunity Finder</small>
-          </span>
-        </div>
-        <nav>
-          <a href="/">Atlas</a>
-          <a href="/intelligence">Country desks</a>
-          <a href="/marketplace">Matches</a>
-          <a href="/dashboard">My deals</a>
-        </nav>
-      </header>
+      <SiteHeader subtitle="Sourced notes" ctaHref={`/report?home=${encodeURIComponent(home)}`} ctaLabel={`Get ${home} report`} />
 
       <section className="finderhead">
         <div>
-          <p>ONE COUNTRY · FOUR LAYERS</p>
-          <h1>What can {home} trade this month?</h1>
+          <p>NOT A LIVE MARKETPLACE</p>
+          <h1>Sourced notes for {home} — the report is the product</h1>
           <span>
-            Live orders are only what a trader posted or pasted. Research windows come from named publications.
-            Public boards are official sites you open yourself. WhatsApp groups are not readable from this app.
+            This page is not a list of buyers. Live orders appear only if someone posted one. Empty is correct.
+            For import, export, when, pitfalls and newbie screens, open the country report.
           </span>
         </div>
         <form>
@@ -151,11 +144,10 @@ export default function Opportunities() {
 
       <section className="finder-paste">
         <div>
-          <p>WHATSAPP / MARKET NOTE</p>
-          <h2>Paste an order. Do not scrape a group.</h2>
+          <p>OPTIONAL · SIGNED-IN FILE</p>
+          <h2>Paste an order you already have. This is not a buyer list.</h2>
           <span>
-            Informal bids live in private chats. If a trader forwards a message, we can file it for verification.
-            We cannot log into WhatsApp, Facebook, Jiji or a broker’s group on your behalf.
+            We cannot scrape WhatsApp. If you already have a message, you can file it. Strangers should open the country report instead of waiting for a live listing.
           </span>
         </div>
         <form onSubmit={readPaste}>
@@ -170,6 +162,10 @@ export default function Opportunities() {
         </form>
         {parsed && (
           <form className="finder-parsed" onSubmit={submitPaste}>
+            <p>
+              Knowledge: {knowledgeLabel(parsed.knowledge)}.
+              {parsed.confidence === 0 ? " Fields stay empty until you supply them — the paste is not a product." : ""}
+            </p>
             <label>Type
               <select name="role" defaultValue={parsed.role}>
                 <option value="wanted">Wanted</option>
@@ -195,32 +191,8 @@ export default function Opportunities() {
         <>
           <section className="finder-layer">
             <div className="layerhead">
-              <p>LAYER 1 · LIVE ORDERS ON THIS SITE</p>
-              <h2>{pack.liveListings.length} listings touching {pack.home}</h2>
-            </div>
-            {pack.liveListings.length ? pack.liveListings.map((row) => (
-              <article key={row.id}>
-                <div>
-                  <i>{roleLabel(row.role)}</i>
-                  <b className={row.status === "verified" ? "verified" : "pending"}>{row.status.replaceAll("_", " ")}</b>
-                </div>
-                <h3>{row.product}</h3>
-                <p>{row.origin} → {row.destination}</p>
-                <strong>{row.volume}</strong>
-                <a href="/marketplace">Request introduction →</a>
-              </article>
-            )) : (
-              <div className="findempty">
-                <b>No live order for {pack.home} yet.</b>
-                <span>That empty list is correct. Paste a WhatsApp note above or post a classified from the Atlas.</span>
-              </div>
-            )}
-          </section>
-
-          <section className="finder-layer">
-            <div className="layerhead">
-              <p>LAYER 2 · RESEARCH WINDOWS · {pack.monthName.toUpperCase()}</p>
-              <h2>{pack.researchWindows.length} sourced buy/sell notes</h2>
+              <p>SOURCED BUY/SELL · {pack.monthName.toUpperCase()}</p>
+              <h2>{pack.researchWindows.length} cited notes — not bids</h2>
             </div>
             {pack.researchWindows.length ? pack.researchWindows.map((card) => (
               <article key={card.id} className={card.stance}>
@@ -236,12 +208,36 @@ export default function Opportunities() {
                     </li>
                   ))}
                 </ul>
-                <a href={`/deal/new?product=${encodeURIComponent(card.product)}&hs=${card.hsCode}&origin=${encodeURIComponent(card.origin || pack.home)}&destination=${encodeURIComponent(card.destination || pack.home)}`}>Open investigation →</a>
+                <a href={`/report?home=${encodeURIComponent(pack.home)}`}>Open {pack.home} report →</a>
               </article>
             )) : (
               <div className="findempty">
                 <b>No sourced buy or sell window for {pack.home} in {pack.monthName}.</b>
-                <span>Empty is the desk. Legal avoid-notes still appear below if a publication supports them.</span>
+                <span>Empty is the desk, not a missing market. Open the country report for legal screens and Comtrade.</span>
+              </div>
+            )}
+          </section>
+
+          <section className="finder-layer">
+            <div className="layerhead">
+              <p>LIVE ORDERS ON THIS SITE</p>
+              <h2>{pack.liveListings.length} listings touching {pack.home}</h2>
+            </div>
+            {pack.liveListings.length ? pack.liveListings.map((row) => (
+              <article key={row.id}>
+                <div>
+                  <i>{roleLabel(row.role)}</i>
+                  <b className={row.status === "verified" ? "verified" : "pending"}>{row.status.replaceAll("_", " ")}</b>
+                </div>
+                <h3>{row.product}</h3>
+                <p>{row.origin} → {row.destination}</p>
+                <strong>{row.volume}</strong>
+                <a href="/marketplace">Request introduction →</a>
+              </article>
+            )) : (
+              <div className="findempty">
+                <b>No live order for {pack.home}.</b>
+                <span>That empty list is correct. It is not hidden demand. The country report is what you can read now.</span>
               </div>
             )}
           </section>
@@ -273,7 +269,7 @@ export default function Opportunities() {
                   <h3>{lane.product}</h3>
                   <p>{lane.origin} → {lane.destination}</p>
                   <strong>{lane.signal}</strong>
-                  <a href={`/?origin=${encodeURIComponent(lane.origin)}&destination=${encodeURIComponent(lane.destination)}`}>Price on Atlas →</a>
+                  <a href={`/report?home=${encodeURIComponent(pack.home)}`}>Open {pack.home} report →</a>
                 </article>
               ))}
             </section>
@@ -296,7 +292,7 @@ export default function Opportunities() {
 
           <footer className="findnote">
             <b>{pack.disclaimer}</b>
-            A quote is only binding when a verified counterparty submits it on this site.
+            Snapshot v{pack.version}. A quote is only binding when a verified counterparty submits it on this site.
           </footer>
         </>
       )}

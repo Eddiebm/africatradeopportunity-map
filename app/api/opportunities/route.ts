@@ -2,6 +2,7 @@ import { desc } from "drizzle-orm";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
 import { marketRequests } from "../../../db/schema";
+import { knowledgeForValue } from "../../../lib/intelligence/types";
 import { getOrCreateOrganization } from "../../../lib/org";
 import { assembleOpportunities, resolveHome } from "../../../lib/opportunities/assemble";
 import { parseOrderText } from "../../../lib/opportunities/parse-order";
@@ -51,6 +52,7 @@ function applyOverrides(parsed: ParsedOrder, body: Record<string, string>): Pars
     volume: body.volume?.trim() || parsed.volume,
     targetPrice: body.targetPrice?.trim() || parsed.targetPrice,
     contact: body.contact?.trim() || parsed.contact,
+    knowledge: knowledgeForValue(body.product?.trim() || parsed.product),
   };
 }
 

@@ -9,6 +9,11 @@ interface Env {
   DOCS: KVNamespace;
   ADMIN_EMAILS?: string;
   PRICE_REFRESH_SECRET?: string;
+  TIMESFM_API_URL?: string;
+  TIMESFM_API_TOKEN?: string;
+  TIMESFM_HF_TOKEN?: string;
+  TIMESFM_MODEL_ID?: string;
+  TIMESFM_TIMEOUT_MS?: string;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {

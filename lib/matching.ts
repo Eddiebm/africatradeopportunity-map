@@ -10,6 +10,24 @@ export function productKey(value: string): string {
   return value.toLowerCase().replace(/^\d{4,6}\s*[—-]?\s*/, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+export type ListingCompletenessFields = {
+  product: string;
+  origin: string;
+  destination: string;
+  volume: string;
+  hsCode: string;
+};
+
+/** Points only for fields that exist. Empty listings score 0, never a dummy +10. */
+export function listingCompleteness(row: ListingCompletenessFields): number {
+  let points = 0;
+  if (row.product.trim()) points += 4;
+  if (row.origin.trim() && row.destination.trim() && row.origin !== row.destination) points += 3;
+  if (row.volume.trim()) points += 2;
+  if (row.hsCode.trim()) points += 1;
+  return points;
+}
+
 export function scoreListings(
   a: typeof marketRequests.$inferSelect,
   b: typeof marketRequests.$inferSelect,
@@ -21,7 +39,11 @@ export function scoreListings(
       : 0;
   const route = a.origin === b.origin && a.destination === b.destination ? 35 : a.destination === b.destination ? 15 : 0;
   const verified = b.status === "verified" ? 15 : 0;
-  return { total: product + route + verified + 10, breakdown: { product, route, verified, listingCompleteness: 10 } };
+  const completeness = Math.min(listingCompleteness(a), listingCompleteness(b));
+  return {
+    total: product + route + verified + completeness,
+    breakdown: { product, route, verified, listingCompleteness: completeness },
+  };
 }
 
 export async function refreshMatchesFor(listingId: number): Promise<number> {

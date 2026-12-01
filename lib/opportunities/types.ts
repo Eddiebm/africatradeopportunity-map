@@ -1,3 +1,5 @@
+import type { KnowledgeState } from "../intelligence/types";
+
 export type LiveListing = {
   id: number;
   role: string;
@@ -47,7 +49,11 @@ export type PublicBoard = {
   coverage: string;
 };
 
+/** Bump when pack fields or assembly rules change so cards/calculators/exports can compare. */
+export const OPPORTUNITY_PACK_VERSION = 1;
+
 export type OpportunityPack = {
+  version: number;
   home: string;
   month: number;
   monthName: string;
@@ -58,6 +64,10 @@ export type OpportunityPack = {
   referenceLanes: ReferenceLane[];
   publicBoards: PublicBoard[];
 };
+
+export function isCurrentOpportunityPack(pack: Pick<OpportunityPack, "version">): boolean {
+  return pack.version === OPPORTUNITY_PACK_VERSION;
+}
 
 export type ParsedOrder = {
   role: "wanted" | "for_sale" | "freight_available";
@@ -70,4 +80,5 @@ export type ParsedOrder = {
   contact: string;
   confidence: number;
   notes: string[];
+  knowledge: KnowledgeState;
 };

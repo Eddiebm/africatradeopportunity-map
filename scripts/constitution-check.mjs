@@ -114,6 +114,27 @@ record(
   "lib/matching.ts and app/api/marketplace/route.ts add +10 completeness to every pair.",
 );
 
+const parseOrder = existsSync(join(ROOT, "lib/opportunities/parse-order.ts"))
+  ? read("lib/opportunities/parse-order.ts")
+  : "";
+record(
+  "ATLAS-HONEST-002",
+  "S10/P12 — parser does not invent product or a confidence floor",
+  "block",
+  !/let confidence = 40/.test(parseOrder) && !/product \|\| text\.slice/.test(parseOrder),
+  "lib/opportunities/parse-order.ts starts confidence at 40 and slices the paste into product.",
+);
+
+const assemblePrices = existsSync(join(ROOT, "lib/prices/assemble.ts")) ? read("lib/prices/assemble.ts") : "";
+const lanes = existsSync(join(ROOT, "lib/prices/lanes.ts")) ? read("lib/prices/lanes.ts") : "";
+record(
+  "ATLAS-HONEST-003",
+  "E5/S01 — featured lanes do not fallback to invented USD (tomato 2106/12%)",
+  "block",
+  !/allowFallbackGoods:\s*true/.test(assemblePrices) && !/buy: 11200/.test(lanes),
+  "Tomato Burkina→Ghana seed buy 11200 / sell 17600 / loss 12% yields $2,106 profit. assembleLane sets allowFallbackGoods: true.",
+);
+
 const timesfmEnv = existsSync(join(ROOT, "lib/forecast/env.ts")) ? read("lib/forecast/env.ts") : "";
 record(
   "ATLAS-FIN-001",
@@ -130,6 +151,53 @@ record(
   "block",
   /reserve|budget|spendCeiling/.test(timesfm),
   "requestTimesfmForecast POSTs with no reservation. Keep TIMESFM_API_URL unset until a cap exists and the owner authorizes spend.",
+);
+
+const dealRoom = existsSync(join(ROOT, "app/deal/[id]/page.tsx")) ? read("app/deal/[id]/page.tsx") : "";
+record(
+  "ATLAS-FIN-003",
+  "directive §4 — unknown costs are not coerced to 0",
+  "block",
+  !/cost\?\.supplierCost \|\| 0/.test(dealRoom) && !/cost\?\.freight \|\| 0/.test(dealRoom),
+  "app/deal/[id]/page.tsx treats missing supplier/freight as $0 and still prints estimated profit.",
+);
+
+record(
+  "ATLAS-FIN-004",
+  "directive §4 — goodsTotal is not an IEEE product of unitPrice * quantity",
+  "block",
+  !/goodsTotal:\s*unitPrice \* quantity/.test(quotes) && !/Number\(body\.unitPrice \|\| 0\)/.test(quotes),
+  "app/api/quotes/route.ts stores goodsTotal as unitPrice * quantity or defaults missing unit price to 0.",
+);
+
+const countryReport = existsSync(join(ROOT, "app/components/CountryReport.tsx"))
+  ? read("app/components/CountryReport.tsx")
+  : "";
+record(
+  "ATLAS-FIN-005",
+  "S10 — country-report worksheet does not start money at 0",
+  "block",
+  !/const \[buy, setBuy\] = useState\(0\)/.test(countryReport) &&
+    !/setBuy\(Number\(e\.target\.value\)\)/.test(countryReport),
+  "CountryReport.tsx worksheet useState(0) shows $0 landed on an empty form.",
+);
+
+const oppTypes = existsSync(join(ROOT, "lib/opportunities/types.ts")) ? read("lib/opportunities/types.ts") : "";
+record(
+  "ATLAS-ARCH-001",
+  "S01/S04 — OpportunityPack is versioned",
+  "block",
+  /export type OpportunityPack = \{[\s\S]*\bversion:/.test(oppTypes),
+  "lib/opportunities/types.ts OpportunityPack has no version, so cards/calculators/exports can diverge.",
+);
+
+const intelTypes = existsSync(join(ROOT, "lib/intelligence/types.ts")) ? read("lib/intelligence/types.ts") : "";
+record(
+  "ATLAS-KNOW-001",
+  "S10/E6.3 — six knowledge states exist in domain types",
+  "block",
+  /supplied-unverified/.test(intelTypes) && /not-yet-known/.test(intelTypes) && /withheld/.test(intelTypes),
+  "ClaimStatus is quote|official_print|research_calendar|partner_share, not the directive's knowledge states.",
 );
 
 const wrangler = existsSync(join(ROOT, "wrangler.jsonc")) ? read("wrangler.jsonc") : "";
@@ -172,6 +240,16 @@ record(
   "advise",
   existsSync(join(ROOT, "tests/unit/session.test.ts")),
   "laptop-snapshot dropped origin/main's ~30 unit tests. Do not merge to restore them; cherry-pick tests if authorized.",
+);
+
+const pkg = existsSync(join(ROOT, "package.json")) ? read("package.json") : "";
+const buildSh = existsSync(join(ROOT, "scripts/build-verified.sh")) ? read("scripts/build-verified.sh") : "";
+record(
+  "ATLAS-DEP-003",
+  "G-015 — constitution gate runs in the build, not only in chat",
+  "advise",
+  /constitution-check/.test(pkg) && /constitution-check/.test(buildSh),
+  "package.json has test:gate but scripts/build-verified.sh does not run constitution-check.mjs. origin/main CI would still deploy on merge.",
 );
 
 const blockingFail = findings.filter((f) => f.severity === "block" && f.pass === false);

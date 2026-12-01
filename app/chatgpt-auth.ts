@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getHeaderUser, getSessionUser, isAdminEmail } from "../lib/session";
+import { getSessionUser, isAdminEmail } from "../lib/session";
 import type { TradeUser } from "../lib/user";
 
 export type ChatGPTUser = TradeUser;
@@ -8,7 +8,7 @@ const SIGN_IN_PATH = "/signin";
 const SIGN_OUT_PATH = "/signout";
 
 export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
-  return (await getSessionUser()) ?? (await getHeaderUser());
+  return getSessionUser();
 }
 
 export async function requireChatGPTUser(returnTo: string): Promise<ChatGPTUser> {

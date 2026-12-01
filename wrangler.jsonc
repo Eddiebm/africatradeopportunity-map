@@ -3,7 +3,7 @@
   "name": "africatradeopportunity-map",
   "main": "./worker/index.ts",
   "account_id": "9acb487ba7dffb5bdf65c0aabfd3bcb9",
-  "compatibility_date": "2026-08-27",
+  "compatibility_date": "2026-05-22",
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true
@@ -11,6 +11,10 @@
   "images": {
     "binding": "IMAGES"
   },
+  // TimesFM is a separate Cloudflare app. Enable TradeSafe Predictions' remote
+  // engine with `wrangler secret put TIMESFM_API_URL` (HTTPS URL of that app).
+  // Do not add a service binding until the TimesFM Worker exists on this account.
+  // Optional bearer: TIMESFM_API_TOKEN or TIMESFM_HF_TOKEN. A token alone does not enable TimesFM.
   "vars": {
     "ADMIN_EMAILS": "eddie@bannermanmenson.com,mokoemensah@gmail.com"
   },

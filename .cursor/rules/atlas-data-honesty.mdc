@@ -21,3 +21,4 @@ return { product: product || "", volume: volume || "", confidence: 0, notes };
 - Forecasts are statistical projections, not purchase orders. Public copy says **TradeSafe Predictions**, never TimesFM, unless the owner asks for the engine name.
 - `usedTimesfm` is true only after a successful model response with forecast values.
 - Matching scores must not add free completeness points to empty listings.
+- `REFERENCE_LANES` buy/sell/freight figures are not official data. `allowFallbackGoods: true` is a fabrication defect (tomato seed yields $2,106 / 12%).

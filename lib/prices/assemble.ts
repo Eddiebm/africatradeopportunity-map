@@ -70,7 +70,7 @@ export function assembleLane(seed: LaneSeed, rows: LatestRow[]): LaneEconomics {
       loss: seed.loss,
       docs: seed.docs,
       signal: seed.signal,
-      allowFallbackGoods: true,
+      allowFallbackGoods: false,
     },
     rows,
   );

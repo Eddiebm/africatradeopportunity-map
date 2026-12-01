@@ -15,6 +15,8 @@ test("TimesFM enablement rejects arbitrary HTTPS (SSRF / G-005 host allowlist)",
   assert.equal(isAllowedTimesfmUrl("https://evil.example/steal"), false);
   assert.equal(isAllowedTimesfmUrl("http://timesfm.example.test/forecast"), false);
   assert.equal(isAllowedTimesfmUrl(""), false);
+  assert.equal(isAllowedTimesfmUrl("https://timesfm.example.workers.dev/forecast"), true);
+  assert.equal(isAllowedTimesfmUrl("http://localhost:8788/forecast"), true);
 });
 
 test("in-house outlook never claims TimesFM", () => {
@@ -54,6 +56,7 @@ test("isCompleteBrief rejects a brief with no sources or measured quantity", () 
       sources: [],
       measured: "",
       status: "quote",
+      knowledge: "missing",
     }),
     false,
   );
@@ -63,6 +66,11 @@ test("order parser does not invent a product or a confidence floor when facts ar
   const src = readFileSync(join(root, "lib/opportunities/parse-order.ts"), "utf8");
   assert.doesNotMatch(src, /let confidence = 40/, "P12: confidence must start at 0, not 40");
   assert.doesNotMatch(src, /product \|\| text\.slice/, "P12: missing product must stay empty, not a slice of the paste");
+  assert.match(src, /let confidence = 0/);
+  assert.match(src, /knowledge: "not-yet-known"/);
+  assert.match(src, /knowledgeForValue\(product\)/);
+  assert.match(src, /product: product \|\| ""/);
+  assert.match(src, /volume: volume \|\| ""/);
 });
 
 test("sellable SKU copy forbids escrow and live counterparties", () => {

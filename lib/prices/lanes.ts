@@ -85,15 +85,15 @@ export const REFERENCE_LANES: LaneSeed[] = [
     hsCode: "0702",
     origin: "Burkina Faso",
     destination: "Ghana",
-    unit: "18-tonne truck",
-    shipmentKg: 18000,
-    buy: 11200,
-    sell: 17600,
-    freight: 1950,
-    border: 650,
-    loss: 12,
-    finance: 350,
-    signal: "High demand, high spoilage risk",
+    unit: "sourced-only",
+    shipmentKg: 0,
+    buy: 0,
+    sell: 0,
+    freight: 0,
+    border: 0,
+    loss: 0,
+    finance: 0,
+    signal: "Empty harvest — no sourced unit values. Not a quote or price.",
     docs: ["phytosanitary certificate", "commercial invoice", "agricultural origin evidence", "customs declaration"],
   },
   {
@@ -142,7 +142,7 @@ export function parseShipmentKg(volume: string): number {
   if (head) return Math.round(Number(head[1]) * 250);
   const kg = text.match(/([\d.]+)\s*kg/);
   if (kg) return Math.round(Number(kg[1]));
-  return 20000;
+  return 0;
 }
 
 export function defaultLoss(hsCode: string): number {

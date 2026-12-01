@@ -1,5 +1,12 @@
 import { cite, type PublicationId } from "./publications";
-import { ALL_YEAR, isCompleteBrief, type ClaimStatus, type DeskBrief, type Stance } from "./types";
+import {
+  ALL_YEAR,
+  isCompleteBrief,
+  knowledgeFromClaim,
+  type ClaimStatus,
+  type DeskBrief,
+  type Stance,
+} from "./types";
 
 const ECOWAS12 = [
   "Benin",
@@ -651,6 +658,7 @@ function legalBrief(
     sources: cite(...sources),
     measured,
     status: "official_print",
+    knowledge: knowledgeFromClaim("official_print"),
   };
 }
 
@@ -836,6 +844,7 @@ function fromCorridor(corridor: Corridor, role: Role): DeskBrief {
     sources: cite(...corridor.sources),
     measured: corridor.measured,
     status: corridor.status,
+    knowledge: knowledgeFromClaim(corridor.status),
     origin: role.origin,
     destination: role.destination,
   };

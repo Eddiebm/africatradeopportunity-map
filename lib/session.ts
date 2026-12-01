@@ -63,6 +63,7 @@ export async function getSessionUser(): Promise<(TradeUser & { role: string; cou
   };
 }
 
+/** Hosting headers are not a session. Do not use as auth on a public Worker. */
 export async function getHeaderUser(): Promise<TradeUser | null> {
   const requestHeaders = await headers();
   const email = requestHeaders.get("oai-authenticated-user-email");

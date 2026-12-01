@@ -1,11 +1,14 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import SiteHeader from "../components/SiteHeader";
+import { TurnstileField, tokenFromTurnstile, type TurnstileFieldHandle } from "../components/TurnstileField";
 
 export default function SignInPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [state, setState] = useState("");
   const [returnTo, setReturnTo] = useState("/dashboard");
+  const turnstile = useRef<TurnstileFieldHandle>(null);
 
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get("return_to");
@@ -14,10 +17,16 @@ export default function SignInPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setState(mode === "signin" ? "Signing in…" : "Creating your desk…");
     const form = new FormData(event.currentTarget);
+    const turnstileToken = tokenFromTurnstile(turnstile.current, form);
+    if (!turnstileToken) {
+      setState("Complete the verification checkbox first.");
+      return;
+    }
+    setState(mode === "signin" ? "Signing in…" : "Creating your desk…");
     const body = Object.fromEntries(form.entries());
     if (mode === "signup") body.terms = form.get("terms") ? "accepted" : "";
+    body.turnstileToken = turnstileToken;
     const response = await fetch(mode === "signin" ? "/api/auth/signin" : "/api/auth/signup", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -25,21 +34,21 @@ export default function SignInPage() {
     });
     const result = await response.json() as { error?: string };
     if (response.ok) location.href = returnTo;
-    else setState(result.error || "Could not complete sign-in.");
+    else {
+      turnstile.current?.reset();
+      setState(result.error || "Could not complete sign-in.");
+    }
   }
 
   return (
     <main className="portal">
-      <header>
-        <div className="brand"><i>TS</i><span><b>TradeSafe Africa</b><small>Live trading desk</small></span></div>
-        <nav><a href="/">Atlas</a><a href="/terms">Terms</a></nav>
-      </header>
+      <SiteHeader subtitle="Account" />
       <section className="portalhead">
         <div>
           <p>ACCOUNT</p>
-          <h1>{mode === "signin" ? "Sign in to trade" : "Open a trading account"}</h1>
+          <h1>{mode === "signin" ? "Sign in for deal rooms" : "Create an account"}</h1>
         </div>
-        <aside>Listings, matches, quotes and deal rooms require an account. Verification is evidence review, not a guarantee of performance.</aside>
+        <aside>Country reports do not require an account. Deal rooms do. We do not send a verification email yet — if nothing arrives, that is expected. Verification is evidence review, not a guarantee of performance.</aside>
       </section>
       <form className="dealform authform" onSubmit={submit}>
         {mode === "signup" ? (
@@ -56,13 +65,14 @@ export default function SignInPage() {
             I confirm I am acting for a real trading business and accept the <a href="/terms">trading terms</a>.
           </label>
         ) : null}
+        <TurnstileField ref={turnstile} action={mode === "signup" ? "signup" : "login"} />
         <button type="submit">{mode === "signin" ? "Sign in" : "Create account"}</button>
         <strong>{state}</strong>
       </form>
       <p className="authswitch">
         {mode === "signin" ? "No account yet?" : "Already registered?"}
         {" "}
-        <button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setState(""); }}>
+        <button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setState(""); turnstile.current?.reset(); }}>
           {mode === "signin" ? "Create one" : "Sign in"}
         </button>
       </p>

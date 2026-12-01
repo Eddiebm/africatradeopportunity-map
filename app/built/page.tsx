@@ -1,1 +1,34 @@
-export default function Built(){return <main className="built"><header><div className="brand"><i>TS</i><span><b>TradeSafe Africa</b><small>Product status</small></span></div><nav><a href="/">Atlas</a><a href="/marketplace">Marketplace</a><a href="/dashboard">My deals</a></nav></header><section className="answerPage"><p>STRAIGHT ANSWERS</p><h1>Was the code pushed to github/eddiebm?</h1><div className="shortAnswer noAnswer"><b>No.</b><span>The current code is stored in the private repository connected to this hosted site. It has not been pushed to the GitHub account <strong>github/eddiebm</strong>.</span></div><div className="answerGrid"><article><b>WHERE IT IS NOW</b><p>The complete working source is versioned in the site’s private source repository and is being used for the live deployment.</p></article><article><b>WHAT IS MISSING</b><p>There is not yet a confirmed GitHub repository under eddiebm containing this codebase.</p></article><article><b>WHAT HAPPENS NEXT</b><p>To place it there, create or select a repository under eddiebm, connect authorized GitHub access, and push the current source to that repository.</p></article></div><aside><b>Previous question: Is this app functional?</b><p>Yes—as a private MVP. The core software works, but it is not yet a fully operational public or regulated marketplace.</p></aside><a className="primaryLink" href="/marketplace">Open the marketplace →</a></section><footer><b>TradeSafe Africa</b><span>Status answers describe the current deployed version and its confirmed source location.</span></footer></main>}
+import SiteHeader from "../components/SiteHeader";
+
+export default function Built() {
+  return (
+    <main className="built">
+      <SiteHeader subtitle="Product status" />
+      <section className="answerPage">
+        <p>STRAIGHT ANSWERS</p>
+        <h1>Can a stranger complete a trade here?</h1>
+        <div className="shortAnswer noAnswer">
+          <b>No.</b>
+          <span>
+            The product a stranger gets is a country report. We do not hold funds, verify live counterparties, or complete a shipment. Deal rooms are a file for signed-in traders who already have a named counterparty.
+          </span>
+        </div>
+        <div className="answerGrid">
+          <article>
+            <b>WHAT YOU CAN DO</b>
+            <p>Open a cited country report: import, export, when we can defend, a blank profit worksheet, pitfalls, newbie screens, and Comtrade lookup.</p>
+          </article>
+          <article>
+            <b>WHAT YOU CANNOT DO</b>
+            <p>Pay for goods on this site. Receive a verified buyer. Receive a harvest calendar we did not source. Receive a promised margin.</p>
+          </article>
+          <article>
+            <b>CHECKOUT</b>
+            <p>Paid PDF checkout is not live. Stripe, when wired, charges for the digital report only — never for a shipment.</p>
+          </article>
+        </div>
+        <a className="primaryLink" href="/report?home=Ghana">Open the Ghana report →</a>
+      </section>
+    </main>
+  );
+}

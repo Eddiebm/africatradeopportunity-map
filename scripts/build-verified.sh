@@ -18,6 +18,9 @@ if [[ ! -x "${vinext}" ]]; then
   exit 69
 fi
 
+echo "Running constitution gate (no deploy)..."
+node "${script_dir}/constitution-check.mjs"
+
 echo "Running bounded vinext build..."
 timeout \
   --signal=TERM \

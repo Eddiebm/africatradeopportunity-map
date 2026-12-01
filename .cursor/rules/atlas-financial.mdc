@@ -14,3 +14,5 @@ The owner has not authorized a budget for this app. **Do not enable TimesFM in p
 - Nothing raises a limit, tops up credit, or switches to a dearer model by itself.
 - TradeSafe does not hold trade funds. Stripe, when wired, charges only for a digital report SKU. Payment for goods stays at the trader's bank.
 - `FIRST_SKU_PRICE_USD` is planned, not live. Do not take payment until the owner authorizes Stripe.
+- Unknown costs cannot become `$0`. Missing freight, duty, insurance, or revenue must stay missing and must block a ready status.
+- Do not store money as `unitPrice * quantity` IEEE floats. Use integer minor units.

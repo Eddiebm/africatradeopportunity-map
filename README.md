@@ -88,6 +88,12 @@ or enforce explicit server-side membership or allowlist checks.
 Use SIWC for account pages, user-specific dashboards, saved records, and write
 actions tied to the current ChatGPT user. Leave public content anonymous.
 
+## TradeSafe Predictions
+
+Import demand outlooks are shown as **TradeSafe Predictions**. The Worker can call a separate Cloudflare forecast app over HTTPS when that app’s URL is configured as a Worker secret. If the remote app is unset or unreachable, the same card still says TradeSafe Predictions and uses the in-house Comtrade CAGR / momentum / World Bank path.
+
+The Worker POSTs the reported Comtrade annual series as JSON (`series`, `inputs`, `horizon`, `freq: "Y"`) and accepts `point_forecast`, `forecast[]`, or Vertex-style `predictions[].point_forecast`.
+
 ## Diagnostic Commands
 
 - `npm run install:ci`: perform the one bounded lockfile install

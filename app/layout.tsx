@@ -11,6 +11,7 @@ import "./admin.css";
 import "./built.css";
 import "./marketplace.css";
 import "./prices.css";
-export const metadata:Metadata={title:"Africa Trade Opportunity Map",description:"Explore intra-African imports, exports, trade corridors, profit estimates and legal hurdles across 54 countries."};
+import "./report.css";
+export const metadata:Metadata={title:"TradeSafe Africa",description:"Cited country intelligence reports for African importers and exporters. Not escrow, not a verified buyer, not a harvest calendar we do not have."};
 export const viewport:Viewport={width:"device-width",initialScale:1,viewportFit:"cover",themeColor:"#153d2d"};
 export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/></head><body>{children}</body></html>}

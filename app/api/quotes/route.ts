@@ -1,6 +1,13 @@
-import { desc, eq, or } from "drizzle-orm";
+import { desc, eq, inArray, or } from "drizzle-orm";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
+import {
+  fromMinorUnits,
+  goodsTotalFromQuote,
+  parseMoneyMajor,
+  toMinorUnits,
+  unknownGoodsTotalMessage,
+} from "../../../lib/money";
 import { getOrCreateOrganization } from "../../../lib/org";
 import {
   dealCosts,
@@ -26,18 +33,38 @@ const releases = [
   [4, "Delivery acceptance", 10, "Delivery and buyer acceptance recorded"],
 ] as const;
 
+type QuoteAction = "request" | "submit" | "accept";
+
+function parseQuoteAction(value: string): QuoteAction | null {
+  switch (value) {
+    case "request":
+    case "submit":
+    case "accept":
+      return value;
+    default:
+      return null;
+  }
+}
+
 export async function GET() {
   const user = await getChatGPTUser();
   if (!user) return Response.json({ error: "Sign in required." }, { status: 401 });
   const db = getDb();
   const org = await getOrCreateOrganization(user);
-  const [requests, offers] = await Promise.all([
-    db.select().from(quoteRequests).where(or(
-      eq(quoteRequests.requesterOrganizationId, org.id),
-      eq(quoteRequests.recipientOrganizationId, org.id),
-    )).orderBy(desc(quoteRequests.createdAt)).limit(100),
-    db.select().from(quotes).orderBy(desc(quotes.createdAt)).limit(200),
-  ]);
+  const requests = await db.select().from(quoteRequests).where(or(
+    eq(quoteRequests.requesterOrganizationId, org.id),
+    eq(quoteRequests.recipientOrganizationId, org.id),
+  )).orderBy(desc(quoteRequests.createdAt)).limit(100);
+  const requestIds = requests.map((request) => request.id);
+  const offers =
+    requestIds.length === 0
+      ? []
+      : await db
+          .select()
+          .from(quotes)
+          .where(inArray(quotes.quoteRequestId, requestIds))
+          .orderBy(desc(quotes.createdAt))
+          .limit(200);
   return Response.json({
     quotes: requests.map((request) => ({
       ...request,
@@ -53,7 +80,8 @@ export async function POST(req: Request) {
   const body = await req.json() as Record<string, string | number>;
   const db = getDb();
   const org = await getOrCreateOrganization(user);
-  const action = String(body.action || "");
+  const action = parseQuoteAction(String(body.action || ""));
+  if (!action) return Response.json({ error: "Unknown quote action." }, { status: 400 });
 
   switch (action) {
     case "request": {
@@ -103,22 +131,44 @@ export async function POST(req: Request) {
       if (!request || request.recipientOrganizationId !== org.id) {
         return Response.json({ error: "You can only quote on requests sent to your desk." }, { status: 403 });
       }
-      const unitPrice = Number(body.unitPrice || 0);
-      const quantity = Number(body.quantity || 0);
+      const goodsTotal = goodsTotalFromQuote(body.unitPrice, body.quantity);
       const validUntil = String(body.validUntil || "");
-      if (unitPrice <= 0 || quantity <= 0 || !validUntil) {
-        return Response.json({ error: "Provide a unit price, quantity and validity date." }, { status: 400 });
+      const unitPriceMajor = parseMoneyMajor(body.unitPrice);
+      const unitMinor = unitPriceMajor == null ? null : toMinorUnits(unitPriceMajor);
+      const freightMajor = parseMoneyMajor(body.freightTotal);
+      const freightMinor = freightMajor == null || freightMajor < 0 ? null : toMinorUnits(freightMajor);
+      let goodsMajor: number;
+      switch (goodsTotal.status) {
+        case "unknown":
+          return Response.json({ error: unknownGoodsTotalMessage(goodsTotal.reason) }, { status: 400 });
+        case "known":
+          goodsMajor = goodsTotal.major;
+          break;
+        default: {
+          const _never: never = goodsTotal;
+          return Response.json({ error: "Quote total is unknown.", detail: String(_never) }, { status: 400 });
+        }
+      }
+      if (unitMinor == null || unitMinor <= 0) {
+        return Response.json({ error: unknownGoodsTotalMessage("missing-unit-price") }, { status: 400 });
+      }
+      if (!validUntil) {
+        return Response.json({ error: "Provide a validity date. Missing quote fields are not $0." }, { status: 400 });
+      }
+      const quantity = parseMoneyMajor(body.quantity);
+      if (quantity == null || quantity <= 0) {
+        return Response.json({ error: unknownGoodsTotalMessage("missing-quantity") }, { status: 400 });
       }
       const [created] = await db.insert(quotes).values({
         id: `Q-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
         quoteRequestId: request.id,
         submittedByOrganizationId: org.id,
         currency: String(body.currency || "USD"),
-        unitPrice,
+        unitPrice: fromMinorUnits(unitMinor),
         quantity,
         unit: String(body.unit || "tonnes"),
-        goodsTotal: unitPrice * quantity,
-        freightTotal: Number(body.freightTotal || 0),
+        goodsTotal: goodsMajor,
+        freightTotal: freightMinor == null ? 0 : fromMinorUnits(freightMinor),
         validUntil,
         status: "submitted",
       }).returning();
@@ -192,7 +242,7 @@ export async function POST(req: Request) {
       await db.insert(dealCosts).values({
         dealId: deal.id,
         supplierCost: offer.goodsTotal,
-        expectedRevenue: offer.goodsTotal + offer.freightTotal,
+        expectedRevenue: 0,
         freight: offer.freightTotal,
       });
       await db.insert(verificationChecks).values(checks.map((checkType) => ({ dealId: deal.id, checkType })));
@@ -214,8 +264,8 @@ export async function POST(req: Request) {
       return Response.json({ quote: offer, deal }, { status: 201 });
     }
     default: {
-      const _exhaustive: never = action as never;
-      return Response.json({ error: "Unknown quote action.", detail: String(_exhaustive) }, { status: 400 });
+      const _never: never = action;
+      return Response.json({ error: "Unknown quote action.", detail: String(_never) }, { status: 400 });
     }
   }
 }

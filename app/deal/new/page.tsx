@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import SiteHeader from "../../components/SiteHeader";
 
 export default function NewDeal() {
   const [state, setState] = useState("");
@@ -13,8 +14,8 @@ export default function NewDeal() {
     if (result.deal) location.href = `/deal/${result.deal.id}`;
     else setState(result.error || "The deal could not be created.");
   }
-  return <main className="portal"><header><div className="brand"><i>TS</i><span><b>TradeSafe Africa</b><small>New deal intake</small></span></div><nav><a href="/">Map</a><a href="/dashboard">My deals</a></nav></header>
-    <section className="portalhead"><div><p>DEAL INTAKE</p><h1>What are you trying to move?</h1></div><aside>Start with a real requirement. Every figure can be verified later.</aside></section>
+  return <main className="portal"><SiteHeader subtitle="Deal intake" extra={[{ href: "/dashboard", label: "Desk" }]} />
+    <section className="portalhead"><div><p>DEAL ROOM FILE</p><h1>Named counterparty only</h1></div><aside>This is not escrow and not the country report. Open a room only when you already have a real requirement. TradeSafe still does not hold funds.</aside></section>
     <form className="dealform" action={submit} ref={formRef}>
       <label>I want to<select name="requestType" required><option value="buy">Buy</option><option value="sell">Sell</option><option value="move">Move freight</option></select></label>
       <label>Product<input name="product" required placeholder="e.g. Onions, grade A" /></label>

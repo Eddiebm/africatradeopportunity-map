@@ -3,10 +3,25 @@ import { getDb } from "../../../../db";
 import { getOrCreateOrganization } from "../../../../lib/org";
 import { hashPassword } from "../../../../lib/crypto";
 import { createSessionCookie, isAdminEmail, normalizeEmail } from "../../../../lib/session";
+import {
+  turnstileEnforced,
+  turnstileRemoteIp,
+  turnstileTokenFromBody,
+  verifyTurnstile,
+} from "../../../../lib/turnstile";
 import { users } from "../../../../db/schema";
 
 export async function POST(req: Request) {
   const body = await req.json() as Record<string, string>;
+  const token = turnstileTokenFromBody(body);
+  if (!token && turnstileEnforced()) {
+    return Response.json({ error: "Complete the verification checkbox first." }, { status: 400 });
+  }
+  const hostname = new URL(req.url).hostname;
+  const turnstile = await verifyTurnstile(token, turnstileRemoteIp(req), "signup", hostname);
+  if (!turnstile.success && turnstileEnforced()) {
+    return Response.json({ error: "Verification failed. Please try again." }, { status: 400 });
+  }
   const email = normalizeEmail(body.email || "");
   const password = String(body.password || "");
   const displayName = String(body.displayName || "").trim();

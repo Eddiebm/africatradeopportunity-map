@@ -1,0 +1,22 @@
+---
+description: DID NOT RUN is not pass; do not grade your own output as human review
+globs: "{tests,docs,scripts}/**/*.{ts,tsx,mjs,md}"
+alwaysApply: false
+---
+
+# Evaluation honesty (S02, S08, G-013, G-017)
+
+A check that did not execute is `DID NOT RUN`, never PASS. Model scores are not ground truth.
+
+```ts
+// ❌ BAD
+record("L14", true, "looks accessible in source");
+
+// ✅ GOOD
+record("L14", "did-not-run", "No axe-core browser capture this pass.");
+```
+
+- Visual evaluation needs rendered desktop and mobile screenshots of real routes.
+- Independent review means a different person or a frozen fixture suite, not the same agent re-scoring itself.
+- Do not tune on held-out cases. Record failures, not only successes.
+- `scripts/constitution-check.mjs` must stay in the build path (`prebuild` or equivalent), not only in chat.

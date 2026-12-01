@@ -3,7 +3,7 @@ import { buildDesk } from "../intelligence/desk";
 import { MONTH_NAMES } from "../intelligence/types";
 import { REFERENCE_LANES } from "../prices/lanes";
 import { boardsFor } from "./boards";
-import type { LiveListing, OpportunityPack, ResearchWindow } from "./types";
+import { OPPORTUNITY_PACK_VERSION, type LiveListing, type OpportunityPack, type ResearchWindow } from "./types";
 
 const HOME_SET = new Set<string>(africaCountries.map(([name]) => name));
 
@@ -27,6 +27,7 @@ export function assembleOpportunities(opts: {
       (row.role === "protection_request" && (row.origin === home || row.destination === home)),
   );
   return {
+    version: OPPORTUNITY_PACK_VERSION,
     home,
     month,
     monthName: MONTH_NAMES[month - 1],

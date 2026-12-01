@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { moneyMajorLabel } from "../../lib/money";
+import SiteHeader from "../components/SiteHeader";
 
 type Listing = { id: number; role: string; product: string; origin: string; destination: string; volume: string; status: string };
 type Suggestion = {
@@ -121,21 +123,12 @@ export default function Marketplace() {
 
   return (
     <main className="market">
-      <header>
-        <div className="brand"><i>TS</i><span><b>TradeSafe Africa</b><small>Matching desk</small></span></div>
-        <nav>
-          <a href="/">Atlas</a>
-          <a href="/intelligence">Country desks</a>
-          <a href="/dashboard">My deals</a>
-          <a href="/deal/new">Open deal</a>
-          <a href="/signout">Sign out</a>
-        </nav>
-      </header>
+      <SiteHeader subtitle="Matching desk" extra={[{ href: "/dashboard", label: "Desk" }, { href: "/deal/new", label: "Deal room" }]} />
       <section className="markethead">
         <div>
-          <p>LIVE MARKETPLACE</p>
-          <h1>Matches that can become deals</h1>
-          <span>Verified listings are scored for product and route fit. Contact is released only after mutual interest and administrator review. A quote must be accepted before a deal room opens.</span>
+          <p>SIGNED-IN MATCHING</p>
+          <h1>Matches are not the stranger product</h1>
+          <span>Strangers buy a country report. This desk is only for signed-in listings. Contact is withheld until mutual interest and review. A quote does not move money. We do not email follow-up yet.</span>
         </div>
         <aside><b>{data?.suggestions.length || 0}</b><span>current suggestions</span></aside>
       </section>
@@ -155,8 +148,8 @@ export default function Marketplace() {
           )) : (
             <div className="marketempty">
               <b>No owned listings yet</b>
-              <p>Post a classified from the Atlas. It stays pending until an administrator verifies it.</p>
-              <a href="/#deal-economics">Post a listing →</a>
+              <p>No live classifieds on this desk. Read a country report first. Do not treat an empty list as hidden demand.</p>
+              <a href="/report">Open a country report →</a>
             </div>
           )}
         </article>
@@ -216,7 +209,7 @@ export default function Marketplace() {
               </div>
               <label>Unit price<input name="unitPrice" type="number" min="1" step="0.01" required /></label>
               <label>Quantity<input name="quantity" type="number" min="0.01" step="0.01" required /></label>
-              <label>Freight<input name="freightTotal" type="number" min="0" step="0.01" defaultValue="0" /></label>
+              <label>Freight (blank if unknown)<input name="freightTotal" type="number" min="0" step="0.01" placeholder="Unknown" /></label>
               <label>Valid until<input name="validUntil" type="date" required /></label>
               <button>Send quote</button>
             </form>
@@ -231,7 +224,7 @@ export default function Marketplace() {
                 <b>{need.product || row.id}</b>
                 <span>{need.origin} → {need.destination}</span>
               </div>
-              <strong>{row.quote ? `${row.quote.currency} ${row.quote.goodsTotal.toLocaleString()}` : "Awaiting price"}</strong>
+              <strong>{row.quote ? moneyMajorLabel(row.quote.goodsTotal > 0 ? row.quote.goodsTotal : null, row.quote.currency) : "Awaiting price"}</strong>
               <p>{row.quote ? `Valid ${row.quote.validUntil}` : "No offer yet"}</p>
               {row.mineIsRequester && row.quote?.status === "submitted" ? (
                 <button onClick={() => acceptQuote(row.quote!.id)}>Accept & open deal</button>

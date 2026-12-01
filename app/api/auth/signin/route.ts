@@ -3,9 +3,24 @@ import { getDb } from "../../../../db";
 import { users } from "../../../../db/schema";
 import { verifyPassword } from "../../../../lib/crypto";
 import { createSessionCookie, normalizeEmail } from "../../../../lib/session";
+import {
+  turnstileEnforced,
+  turnstileRemoteIp,
+  turnstileTokenFromBody,
+  verifyTurnstile,
+} from "../../../../lib/turnstile";
 
 export async function POST(req: Request) {
   const body = await req.json() as Record<string, string>;
+  const token = turnstileTokenFromBody(body);
+  if (!token && turnstileEnforced()) {
+    return Response.json({ error: "Complete the verification checkbox first." }, { status: 400 });
+  }
+  const hostname = new URL(req.url).hostname;
+  const turnstile = await verifyTurnstile(token, turnstileRemoteIp(req), "login", hostname);
+  if (!turnstile.success && turnstileEnforced()) {
+    return Response.json({ error: "Verification failed. Please try again." }, { status: 400 });
+  }
   const email = normalizeEmail(body.email || "");
   const password = String(body.password || "");
   if (!email || !password) return Response.json({ error: "Email and password are required." }, { status: 400 });

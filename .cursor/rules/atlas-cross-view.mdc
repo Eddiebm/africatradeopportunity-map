@@ -1,0 +1,21 @@
+---
+description: One versioned record; identical inputs yield identical figures
+globs: "{lib/opportunities,lib/prices,lib/matching,app/deal,app/report,app/api}/**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# Cross-view consistency (S01, S04, directive §4)
+
+Opportunity, quotation, deal, and export share one id **and** a version. Presentation components call shared calculation functions; they do not restated commercial figures.
+
+```ts
+// ❌ BAD — tomato card 18 t / $2,106; calculator 20 t / other profit
+export const REFERENCE_LANES = [{ unit: "18-tonne truck", buy: 11200, sell: 17600 }];
+
+// ✅ GOOD — versioned inputs in, one function out
+const quote = landedCost(record.versionedInputs);
+```
+
+- Changing a user input must recompute every dependent view.
+- Approved assumptions (qty, FX, Incoterms) persist through export.
+- Do not duplicate `scoreListings` in a second file with a free +10.
