@@ -70,6 +70,15 @@ export type DeskSource = {
   coverage: string;
 };
 
+/** Named physical venue already printed in a sourced brief — never invented. */
+export type PlaceKind = "market" | "border_post" | "exchange" | "yard";
+
+export type PhysicalPlace = {
+  name: string;
+  kind: PlaceKind;
+  place: string;
+};
+
 export type DeskBrief = {
   id: string;
   stance: Stance;
@@ -88,6 +97,8 @@ export type DeskBrief = {
   knowledge: KnowledgeState;
   origin?: string;
   destination?: string;
+  /** Physical markets, yards, border posts named in this brief's sources. */
+  places?: PhysicalPlace[];
 };
 
 export const ALL_YEAR = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];

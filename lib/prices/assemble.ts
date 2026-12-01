@@ -1,5 +1,5 @@
-import { iso3ByName } from "../africa-countries";
-import { productLabel } from "./catalog";
+import { iso3ByName } from "../africa-countries.ts";
+import { productLabel } from "./catalog.ts";
 import {
   REFERENCE_LANES,
   defaultDocs,
@@ -7,10 +7,10 @@ import {
   defaultLoss,
   findLane,
   type LaneSeed,
-} from "./lanes";
-import { fetchWitsDuty, scheduleDuty, scheduleVat } from "./sources";
-import { screeningDuty } from "./tariffs";
-import type { LaneEconomics, LaneSourceLine, PricePack } from "./types";
+} from "./lanes.ts";
+import { fetchWitsDuty, scheduleDuty, scheduleVat } from "./sources.ts";
+import { screeningDuty } from "./tariffs.ts";
+import type { LaneEconomics, LaneSourceLine, PricePack } from "./types.ts";
 
 export type LatestRow = {
   key: string;
@@ -151,21 +151,23 @@ function assembleAny(
 
   const derivedBuy = exportRow ? roundMoney(exportRow.value * seed.shipmentKg) : 0;
   const useDerivedBuy = Boolean(
-    derivedBuy &&
+    seed.allowFallbackGoods &&
+      derivedBuy &&
       exportRow &&
       plausiblePerKg(seed.hsCode, exportRow.value) &&
       inBand(derivedBuy, seed.fallbackBuy),
   );
   const buy = useDerivedBuy ? derivedBuy : seed.allowFallbackGoods ? seed.fallbackBuy : 0;
   const sell = seed.allowFallbackGoods ? seed.fallbackSell : 0;
-  const freight = seed.fallbackFreight;
+  const freight = seed.allowFallbackGoods ? seed.fallbackFreight : 0;
   const duty = screeningDuty(seed.hsCode, seed.origin, seed.destination);
   const dutyPct = duty.dutyPct;
   const vatPct = vatRow?.value ?? scheduleVat(seed.destination).value;
   const dutyAmount = buy * (dutyPct / 100);
   const vatAmount = (buy + freight + dutyAmount) * (vatPct / 100);
-  const border = buy ? roundMoney(dutyAmount + vatAmount) : seed.fallbackBorder;
-  const finance = fxRow && buy ? roundMoney(buy * FX_SPREAD) : seed.fallbackFinance;
+  const border = buy ? roundMoney(dutyAmount + vatAmount) : seed.allowFallbackGoods ? seed.fallbackBorder : 0;
+  const finance = fxRow && buy ? roundMoney(buy * FX_SPREAD) : seed.allowFallbackGoods ? seed.fallbackFinance : 0;
+  const loss = seed.allowFallbackGoods ? seed.loss : 0;
   const goodsStatus: LaneEconomics["goodsStatus"] = !buy && !sell
     ? "missing"
     : useDerivedBuy && seed.allowFallbackGoods
@@ -235,7 +237,7 @@ function assembleAny(
     sell,
     freight,
     border,
-    loss: seed.loss,
+    loss,
     finance,
     ghsPerUsd: fxRow?.value ?? null,
     dutyPct,

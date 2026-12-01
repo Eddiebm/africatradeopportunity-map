@@ -171,11 +171,18 @@ const AFRICA_VAT: Record<string, { pct: number; note: string }> = {
   Zimbabwe: { pct: 15, note: "Zimbabwe VAT 15%." },
 };
 
-export function destinationVat(destination: string): { pct: number; label: string; url: string } {
+const VAT_SOURCE_URL = "https://www.oecd.org/tax/";
+
+/** Known stored VAT only. Unknown destinations stay missing — never a silent 15%. */
+export function knownDestinationVat(destination: string): { pct: number; label: string; url: string } | null {
   const row = AFRICA_VAT[destination];
-  if (row) {
-    return { pct: row.pct, label: row.note, url: "https://www.oecd.org/tax/" };
-  }
+  if (!row) return null;
+  return { pct: row.pct, label: row.note, url: VAT_SOURCE_URL };
+}
+
+export function destinationVat(destination: string): { pct: number; label: string; url: string } {
+  const known = knownDestinationVat(destination);
+  if (known) return known;
   return {
     pct: 15,
     label: `No stored VAT for ${destination}; using 15% as a placeholder. Confirm locally.`,

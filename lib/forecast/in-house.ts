@@ -5,8 +5,21 @@ import {
   IN_HOUSE_MODEL_VERSION,
   type DemandOutlook,
   type DemandOutlookInput,
+  type SeriesPoint,
   type TimesfmFallbackReason,
 } from "./types.ts";
+
+export function seriesHasDemandHistory(annual: SeriesPoint[], monthly: SeriesPoint[] = []): boolean {
+  return [...annual, ...monthly].some(
+    (point) => typeof point.value === "number" && Number.isFinite(point.value) && point.value > 0,
+  );
+}
+
+export function outlookIsOfferable(
+  outlook: Pick<DemandOutlook, "value" | "forecastValues">,
+): boolean {
+  return outlook.forecastValues.length > 0 && Number.isFinite(outlook.value) && outlook.value > 0;
+}
 
 export function computeInHouseOutlook(
   input: DemandOutlookInput,

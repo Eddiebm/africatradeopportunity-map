@@ -14,6 +14,9 @@ export type CountryDesk = {
   lead: string;
   buy: DeskCard[];
   sell: DeskCard[];
+  /** All sourced inbound corridors, including off-season. Origins are standing facts; season sits under them. */
+  buyAll: DeskCard[];
+  sellAll: DeskCard[];
   avoid: DeskCard[];
   sourcedCount: number;
   disclaimer: string;
@@ -72,6 +75,8 @@ export function buildDesk(opts: {
   const cards = briefs.map((brief) => asCard(brief, month));
   const inSeason = (card: DeskCard, want: Stance) =>
     card.stance === want && (card.months.length === 12 || card.inMonth);
+  const buyAll = cards.filter((card) => card.stance === "buy");
+  const sellAll = cards.filter((card) => card.stance === "sell");
   const buy = cards.filter((card) => inSeason(card, "buy"));
   const sell = cards.filter((card) => inSeason(card, "sell"));
   const avoid = cards.filter((card) => inSeason(card, "avoid"));
@@ -84,6 +89,8 @@ export function buildDesk(opts: {
     lead: leadSentence(home, month, buy, sell, avoid),
     buy: stance === "all" || stance === "buy" ? buy : [],
     sell: stance === "all" || stance === "sell" ? sell : [],
+    buyAll: stance === "all" || stance === "buy" ? buyAll : [],
+    sellAll: stance === "all" || stance === "sell" ? sellAll : [],
     avoid: stance === "all" || stance === "avoid" ? avoid : [],
     sourcedCount: briefs.length,
     disclaimer: `54 African homes ship on this desk. Only claims with a named source, as-of date and measured quantity. Research calendars are screening notes, not offers. A quote is only binding when a verified counterparty submits it.`,

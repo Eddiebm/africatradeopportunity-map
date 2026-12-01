@@ -1,6 +1,6 @@
-import { comtradeCodeByName } from "../africa-countries";
-import type { PriceQuote } from "./types";
-import { CET_SOURCE, cetDuty, destinationVat, isEcowas } from "./tariffs";
+import { comtradeCodeByName } from "../africa-countries.ts";
+import type { PriceQuote } from "./types.ts";
+import { CET_SOURCE, cetDuty, destinationVat, isEcowas } from "./tariffs.ts";
 
 const COMTRADE_YEARS = ["2024", "2023", "2022"];
 

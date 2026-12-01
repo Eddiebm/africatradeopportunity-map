@@ -1,1 +1,1 @@
-export { default } from "../components/CountryReport";
+export { default } from "../components/ReportChooser";

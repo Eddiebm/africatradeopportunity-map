@@ -1,98 +1,50 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { africaCountries } from "../../lib/africa-countries";
 import { boardsFor } from "../../lib/opportunities/boards";
 import {
   cardMatchesCommodity,
-  commodityDisplayName,
   commodityOptions,
   resolveCommodityValue,
+  sourcedCommoditySelected,
 } from "../../lib/commodities";
+import { sourcedCostOffers } from "../../lib/intelligence/cost-offers";
 import { type CountryDesk, type DeskCard } from "../../lib/intelligence/desk";
-import { type ClaimStatus } from "../../lib/intelligence/types";
 import {
-  estimateWorksheetEconomics,
-  moneyLabel,
-  parseWorksheetField,
-} from "../../lib/landed-cost";
+  africanOriginsOnCard,
+  groupAfricanOrigins,
+  type AfricanOriginGroup,
+} from "../../lib/intelligence/origins";
+import { collectPhysicalPlaces, placeKindLabel } from "../../lib/intelligence/places";
+import { type ClaimStatus } from "../../lib/intelligence/types";
 import { FIRST_SKU_HOME } from "../../lib/reports/sku";
+import CostStack from "./CostStack";
+import {
+  deskStreamHref,
+  otherStream,
+  parseFromCountry,
+  streamCostsKicker,
+  streamEmptyCopy,
+  streamEmptyMarketCopy,
+  streamHeading,
+  streamHeroCopy,
+  streamHonesty,
+  streamHref,
+  streamMarketsKicker,
+  streamOriginsKicker,
+  streamPredictionHeading,
+  streamSeasonLead,
+  streamSwitchLabel,
+  streamWorksheetLabels,
+  wantFromStream,
+  type TradeStream,
+} from "../../lib/trade-streams";
 import ImportIntelligence from "./ImportIntelligence";
+import OurPrediction from "./OurPrediction";
 import SiteHeader from "./SiteHeader";
 
 const HOMES = africaCountries.map(([name]) => name);
-
-type Want = "buy" | "sell";
-
-function parseWant(value: string | null): Want | null {
-  if (value === "buy" || value === "sell") return value;
-  return null;
-}
-
-function wantHeading(want: Want | null, product: string): string {
-  const display = product ? commodityDisplayName(product) : "";
-  if (!want) return "Find suppliers, or be one";
-  switch (want) {
-    case "buy":
-      return display ? `I want to find suppliers for ${display}` : "I want to find suppliers";
-    case "sell":
-      return display ? `I am a supplier of ${display}` : "I am a supplier";
-    default: {
-      const _never: never = want;
-      return _never;
-    }
-  }
-}
-
-function wantHonesty(want: Want): string {
-  switch (want) {
-    case "buy":
-      return "These are sourced origins, not named live suppliers on this site.";
-    case "sell":
-      return "These are recorded offtakes, not named live buyers on this site.";
-    default: {
-      const _never: never = want;
-      return _never;
-    }
-  }
-}
-
-function cardsFor(want: Want, buyCards: DeskCard[], sellCards: DeskCard[]): DeskCard[] {
-  switch (want) {
-    case "buy":
-      return buyCards;
-    case "sell":
-      return sellCards;
-    default: {
-      const _never: never = want;
-      return _never;
-    }
-  }
-}
-
-function emptyCopy(want: Want, home: string, product: string): { title: string; body: string } {
-  const display = product ? commodityDisplayName(product) : "";
-  switch (want) {
-    case "buy":
-      return {
-        title: display
-          ? `No sourced suppliers of ${display} into ${home}`
-          : `No sourced supplier origins for ${home}`,
-        body: "We will not invent a supplier. Empty is the report.",
-      };
-    case "sell":
-      return {
-        title: display
-          ? `No sourced offtake for ${display} from ${home}`
-          : `No sourced offtake for ${home}`,
-        body: "We will not invent a buyer. Empty is the report.",
-      };
-    default: {
-      const _never: never = want;
-      return _never;
-    }
-  }
-}
 
 function statusLabel(status: ClaimStatus): string {
   switch (status) {
@@ -122,36 +74,11 @@ function uniquePlaces(names: string[]): string[] {
   return out;
 }
 
-function placeNames(card: DeskCard, home: string, want: Want): string[] {
+function offtakePlaces(card: DeskCard, home: string): string[] {
   const named = card.countries.length
     ? card.countries
     : [card.origin, card.destination].filter((value): value is string => Boolean(value));
-  switch (want) {
-    case "buy":
-      return uniquePlaces([...named, home]);
-    case "sell":
-      return uniquePlaces([home, ...named]);
-    default: {
-      const _never: never = want;
-      return _never;
-    }
-  }
-}
-
-function timeCopy(card: DeskCard, want: Want): string {
-  if (card.months.length < 12) {
-    switch (want) {
-      case "buy":
-        return `You can source here ${card.monthLabel}.`;
-      case "sell":
-        return `You can sell here ${card.monthLabel}.`;
-      default: {
-        const _never: never = want;
-        return _never;
-      }
-    }
-  }
-  return "No sourced season. Recorded print is year-round, not a harvest calendar.";
+  return uniquePlaces([home, ...named]);
 }
 
 function SourceDetails({ card }: { card: DeskCard }) {
@@ -188,21 +115,37 @@ function SourceDetails({ card }: { card: DeskCard }) {
 function CorridorBlock({
   card,
   home,
-  want,
+  stream,
 }: {
   card: DeskCard;
   home: string;
-  want: Want;
+  stream: TradeStream;
 }) {
+  const origins = africanOriginsOnCard(card, home);
+  let places: ReactNode = null;
+  switch (stream) {
+    case "import":
+      places = origins.length ? <p className="origin-line">From {origins.join(" and ")}</p> : null;
+      break;
+    case "supply":
+      places = (
+        <ul className="place-list">
+          {offtakePlaces(card, home).map((place) => (
+            <li key={place}>{place}</li>
+          ))}
+        </ul>
+      );
+      break;
+    default: {
+      const _never: never = stream;
+      return _never;
+    }
+  }
   return (
     <article className={`report-brief ${card.stance}`}>
+      {places}
       <h3>{card.product}</h3>
-      <ul className="place-list">
-        {placeNames(card, home, want).map((place) => (
-          <li key={place}>{place}</li>
-        ))}
-      </ul>
-      <p className="time-line">{timeCopy(card, want)}</p>
+      <p className="time-line">{streamSeasonLead(stream, card.monthLabel, card.months.length >= 12)}</p>
       <SourceDetails card={card} />
     </article>
   );
@@ -226,26 +169,67 @@ function EmptySection({ title, body }: { title: string; body: string }) {
   );
 }
 
-export default function CountryReport() {
+function StreamBody({
+  stream,
+  home,
+  originGroups,
+  cards,
+  empty,
+}: {
+  stream: TradeStream;
+  home: string;
+  originGroups: AfricanOriginGroup[];
+  cards: DeskCard[];
+  empty: { title: string; body: string };
+}) {
+  switch (stream) {
+    case "import":
+      if (!originGroups.length) return <EmptySection title={empty.title} body={empty.body} />;
+      return (
+        <>
+          <ul className="origin-list">
+            {originGroups.map((group) => (
+              <li key={group.origin}>
+                <b>{group.origin}</b>
+                <small>{group.products.join(", ")}</small>
+              </li>
+            ))}
+          </ul>
+          {cards.map((card) => (
+            <CorridorBlock card={card} home={home} stream={stream} key={card.id} />
+          ))}
+        </>
+      );
+    case "supply":
+      if (!cards.length) return <EmptySection title={empty.title} body={empty.body} />;
+      return (
+        <>
+          {cards.map((card) => (
+            <CorridorBlock card={card} home={home} stream={stream} key={card.id} />
+          ))}
+        </>
+      );
+    default: {
+      const _never: never = stream;
+      return _never;
+    }
+  }
+}
+
+export default function CountryReport(props: { stream: TradeStream }) {
+  const stream = props.stream;
+  const want = wantFromStream(stream);
   const month = new Date().getUTCMonth() + 1;
   const [home, setHome] = useState(FIRST_SKU_HOME);
-  const [want, setWant] = useState<Want | null>(null);
   const [product, setProduct] = useState("");
   const [desk, setDesk] = useState<CountryDesk | null>(null);
   const [state, setState] = useState("Loading…");
   const [ready, setReady] = useState(false);
-  const [buy, setBuy] = useState("");
-  const [sell, setSell] = useState("");
-  const [freight, setFreight] = useState("");
-  const [border, setBorder] = useState("");
-  const [loss, setLoss] = useState("");
-  const [finance, setFinance] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const wantedHome = params.get("home");
-    if (wantedHome && HOMES.includes(wantedHome)) setHome(wantedHome);
-    setWant(parseWant(params.get("want")));
+    const from = parseFromCountry(params, HOMES);
+    if (from) setHome(from);
     const wantedProduct = params.get("product");
     if (wantedProduct) setProduct(wantedProduct);
     setReady(true);
@@ -254,13 +238,13 @@ export default function CountryReport() {
   useEffect(() => {
     if (!ready) return;
     const next = new URL(window.location.href);
-    next.searchParams.set("home", home);
-    if (want) next.searchParams.set("want", want);
-    else next.searchParams.delete("want");
+    next.searchParams.set("from", home);
+    next.searchParams.delete("home");
+    next.searchParams.delete("want");
     if (product) next.searchParams.set("product", product);
     else next.searchParams.delete("product");
     window.history.replaceState(null, "", next);
-  }, [ready, home, want, product]);
+  }, [ready, home, product]);
 
   useEffect(() => {
     if (!ready) return;
@@ -279,7 +263,7 @@ export default function CountryReport() {
     return () => ac.abort();
   }, [ready, home, month]);
 
-  const buyCards = desk?.buy || [];
+  const buyCards = stream === "import" ? desk?.buyAll || [] : desk?.buy || [];
   const sellCards = desk?.sell || [];
   const avoidCards = (desk?.avoid || []).filter((card) => card.id !== "desk-complete");
   const deskComplete = (desk?.avoid || []).find((card) => card.id === "desk-complete");
@@ -288,32 +272,23 @@ export default function CountryReport() {
   const selected = resolveCommodityValue(home, product);
   const sourced = options.filter((row) => row.group === "sourced");
   const rest = options.filter((row) => row.group === "all");
-  const stanceCards = want ? cardsFor(want, buyCards, sellCards) : [];
+  const stanceCards = want === "buy" ? buyCards : sellCards;
   const cards = product ? stanceCards.filter((card) => cardMatchesCommodity(card, product)) : stanceCards;
-  const empty = want ? emptyCopy(want, home, product) : null;
-  const worksheet = useMemo(
-    () =>
-      estimateWorksheetEconomics({
-        buy: parseWorksheetField(buy),
-        sell: parseWorksheetField(sell),
-        freight: parseWorksheetField(freight),
-        border: parseWorksheetField(border),
-        loss: parseWorksheetField(loss),
-        finance: parseWorksheetField(finance),
-      }),
-    [buy, sell, freight, border, loss, finance],
-  );
-
-  function pickWant(next: Want) {
-    setWant(next);
-  }
+  const originGroups = stream === "import" ? groupAfricanOrigins(cards, home) : [];
+  const empty = streamEmptyCopy(stream, home, product);
+  const markets = collectPhysicalPlaces(cards, want);
+  const marketEmpty = streamEmptyMarketCopy(stream, home, product);
+  const labels = streamWorksheetLabels(stream);
+  const heading = streamHeading(stream, home, product);
+  const costOffers = useMemo(() => sourcedCostOffers(cards), [cards]);
 
   return (
     <main className="report">
-      <SiteHeader subtitle={wantHeading(want, product)} />
+      <SiteHeader subtitle={heading} />
 
       <section className="report-hero">
-        <h1>{wantHeading(want, product)}</h1>
+        <h1>{heading}</h1>
+        <p className="report-note">{streamHeroCopy(stream)}</p>
         <form>
           <label>
             Country
@@ -350,83 +325,84 @@ export default function CountryReport() {
               </optgroup>
             </select>
           </label>
-          <div className="intent-tabs">
-            <button type="button" className={want === "buy" ? "on" : ""} onClick={() => pickWant("buy")}>
-              Find suppliers
-            </button>
-            <button type="button" className={want === "sell" ? "on" : ""} onClick={() => pickWant("sell")}>
-              I am a supplier
-            </button>
-          </div>
         </form>
+        <a className="stream-switch" href={streamHref(otherStream(stream), home, product)}>
+          {streamSwitchLabel(stream, home)}
+        </a>
       </section>
 
       {state ? <p className="report-state">{state}</p> : null}
 
-      {desk && want && empty ? (
-        <section className="report-section" id={want}>
-          <p className="report-note">{wantHonesty(want)}</p>
-          {cards.length ? (
-            cards.map((card) => <CorridorBlock card={card} home={home} want={want} key={card.id} />)
+      {desk ? (
+        <section className="report-section" id={stream}>
+          <div className="report-kicker">
+            <h2>{streamOriginsKicker(stream, home, product)}</h2>
+          </div>
+          <p className="report-note">{streamHonesty(stream)}</p>
+          <StreamBody
+            stream={stream}
+            home={home}
+            originGroups={originGroups}
+            cards={cards}
+            empty={empty}
+          />
+          <div className="report-kicker" id="markets">
+            <h2>{streamMarketsKicker(stream)}</h2>
+          </div>
+          <p className="report-note">
+            Sourced markets, yards and border posts from official print — not a live trading floor. Not escrow.
+          </p>
+          {markets.length ? (
+            <ul className="when-list">
+              {markets.map((market) => (
+                <li key={`${market.name}-${market.place}-${market.product}-${market.when}`}>
+                  <b>{market.name}</b>
+                  <span>
+                    {placeKindLabel(market.kind)} · {market.place}
+                  </span>
+                  <small>{market.when}</small>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <EmptySection title={empty.title} body={empty.body} />
+            <EmptySection title={marketEmpty.title} body="We will not invent a market." />
           )}
         </section>
       ) : null}
 
-      {desk && want && cards.length ? (
+      {desk && product ? (
+        <OurPrediction
+          country={home}
+          product={product}
+          sourced={sourcedCommoditySelected(home, product)}
+          heading={streamPredictionHeading(stream)}
+        />
+      ) : null}
+
+      {desk && cards.length ? (
+        <CostStack
+          id="numbers"
+          className="report-section worksheet"
+          kicker={streamCostsKicker(stream)}
+          heading="Here are the potential costs and potential profits"
+          offers={costOffers}
+          labels={labels}
+        />
+      ) : desk ? (
         <section className="report-section worksheet" id="numbers">
           <div className="report-kicker">
-            <h2>Potential costs and profits</h2>
+            <h2>{streamCostsKicker(stream)}</h2>
           </div>
-          <p className="report-note">
-            Numbers you type. Empty is unknown, not $0. Not a quote and not a TradeSafe price.
-          </p>
-          <div className="worksheet-grid">
-            <label>
-              Supplier cost ($)
-              <input type="number" min={0} inputMode="decimal" value={buy} placeholder="Unknown" onChange={(e) => setBuy(e.target.value)} />
-            </label>
-            <label>
-              Expected buyer revenue ($)
-              <input type="number" min={0} inputMode="decimal" value={sell} placeholder="Unknown" onChange={(e) => setSell(e.target.value)} />
-            </label>
-            <label>
-              Freight ($)
-              <input type="number" min={0} inputMode="decimal" value={freight} placeholder="Unknown" onChange={(e) => setFreight(e.target.value)} />
-            </label>
-            <label>
-              Duty, VAT, border ($)
-              <input type="number" min={0} inputMode="decimal" value={border} placeholder="Unknown" onChange={(e) => setBorder(e.target.value)} />
-            </label>
-            <label>
-              Loss / spoilage (%)
-              <input type="number" min={0} inputMode="decimal" value={loss} placeholder="Unknown" onChange={(e) => setLoss(e.target.value)} />
-            </label>
-            <label>
-              Finance / FX ($)
-              <input type="number" min={0} inputMode="decimal" value={finance} placeholder="Unknown" onChange={(e) => setFinance(e.target.value)} />
-            </label>
-          </div>
-          <div className={`worksheet-result${worksheet.decision === "HOLD" ? " hold" : ""}`}>
+          <div className="report-empty">
+            <b>No sourced corridor — we will not invent costs or profit</b>
             <span>
-              <small>POTENTIAL COST</small>
-              <b>{moneyLabel(worksheet.landed)}</b>
+              Empty is the report. We do not have buy, freight, or a duty dollar for this selection.
             </span>
-            <span>
-              <small>POTENTIAL PROFIT</small>
-              <b>{moneyLabel(worksheet.implied)}</b>
-            </span>
-            <p>
-              {worksheet.excluded.length
-                ? `HOLD until every line is filled. Missing: ${worksheet.excluded.join(", ")}.`
-                : "Arithmetic on numbers you typed — not a quote."}
-            </p>
           </div>
         </section>
       ) : null}
 
-      {desk && want ? (
+      {desk ? (
         <details className="report-more">
           <summary>More (watch, papers)</summary>
           {avoidCards.map((card) => (
@@ -446,13 +422,16 @@ export default function CountryReport() {
               ))}
             </div>
           ) : null}
-          <ImportIntelligence country={home} />
+          {stream === "import" ? <ImportIntelligence country={home} /> : null}
         </details>
       ) : null}
 
       <footer className="report-foot">
         <b>TradeSafe Africa</b>
         <span>We do not hold trade funds. Not a buyer. Not escrow.</span>
+        <a className="desk-report-link" href={deskStreamHref(stream, home, product)}>
+          Open the signed-in {stream === "import" ? "importer" : "supplier"} desk
+        </a>
       </footer>
     </main>
   );

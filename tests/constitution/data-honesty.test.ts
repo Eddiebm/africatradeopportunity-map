@@ -4,8 +4,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { isAllowedTimesfmUrl } from "../../lib/forecast/env.ts";
-import { timesfmLabelIsHonest } from "../../lib/forecast/labels.ts";
-import { computeInHouseOutlook } from "../../lib/forecast/in-house.ts";
+import { emptyPredictionCopy, predictionDisclaimer, timesfmLabelIsHonest } from "../../lib/forecast/labels.ts";
+import { computeInHouseOutlook, outlookIsOfferable } from "../../lib/forecast/in-house.ts";
 import { isCompleteBrief } from "../../lib/intelligence/types.ts";
 import { CHECKOUT_STATUS, POSITIONING } from "../../lib/reports/sku.ts";
 
@@ -38,6 +38,39 @@ test("in-house outlook never claims TimesFM", () => {
   assert.equal(outlook.usedTimesfm, false);
   assert.equal(timesfmLabelIsHonest(outlook), true);
   assert.doesNotMatch(outlook.method, /times\s*fm/i);
+  assert.equal(outlookIsOfferable(outlook), true);
+  assert.match(predictionDisclaimer(true), /in-house outlook/i);
+  assert.doesNotMatch(predictionDisclaimer(true), /TimesFM is/i);
+});
+
+test("unsourced commodity and empty series stay empty — no invented prediction", () => {
+  const empty = computeInHouseOutlook({
+    annual: [],
+    monthly: [],
+    year: 2026,
+    annualizedCurrent: 0,
+    monthsReported: 0,
+    drivers: {
+      populationGrowth: { value: 2, period: "2024", url: "https://example.test/pop" },
+      gdpGrowth: { value: 3, period: "2024", url: "https://example.test/gdp" },
+    },
+  });
+  assert.equal(outlookIsOfferable(empty), false);
+  assert.equal(empty.forecastValues.length, 0);
+  const copy = emptyPredictionCopy("Ghana", "Rice");
+  assert.match(copy.title, /no prediction for Rice in Ghana/);
+  const report = readFileSync(join(root, "app/components/CountryReport.tsx"), "utf8");
+  const home = readFileSync(join(root, "app/page.tsx"), "utf8");
+  const commodities = readFileSync(join(root, "lib/commodities.ts"), "utf8");
+  const prediction = readFileSync(join(root, "app/components/OurPrediction.tsx"), "utf8");
+  const wrangler = readFileSync(join(root, "wrangler.jsonc"), "utf8");
+  assert.match(report, /OurPrediction/);
+  assert.match(report, /sourcedCommoditySelected/);
+  assert.match(commodities, /export function sourcedCommoditySelected/);
+  assert.match(home, /in-house outlook/);
+  assert.match(prediction, /if \(!sourced \|\| !hs/);
+  assert.doesNotMatch(prediction, /TIMESFM_ENABLED/);
+  assert.doesNotMatch(wrangler, /"TIMESFM_ENABLED"\s*:/);
 });
 
 test("isCompleteBrief rejects a brief with no sources or measured quantity", () => {
@@ -78,6 +111,14 @@ test("sellable SKU copy forbids escrow and live counterparties", () => {
   assert.match(POSITIONING, /not a verified buyer/i);
   assert.match(CHECKOUT_STATUS, /not live/i);
   assert.doesNotMatch(CHECKOUT_STATUS, /we hold (your )?funds/i);
+});
+
+test("unsourced commodity does not invent a physical market", () => {
+  const report = readFileSync(join(root, "app/components/CountryReport.tsx"), "utf8");
+  assert.match(report, /We will not invent a market/);
+  assert.match(report, /collectPhysicalPlaces/);
+  assert.match(report, /cardMatchesCommodity/);
+  assert.doesNotMatch(report, /Makola|Agbogbloshie|Kejetia/);
 });
 
 test("quotes handler does not load the entire quotes table", () => {

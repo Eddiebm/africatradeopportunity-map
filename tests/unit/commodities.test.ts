@@ -44,4 +44,6 @@ test("unsourced commodity does not match a sourced card", () => {
   const tomato = { product: "Tomatoes", hsCode: "0702" };
   assert.equal(cardMatchesCommodity(tomato, "0702 — Tomatoes"), true);
   assert.equal(cardMatchesCommodity(tomato, "1006 — Rice"), false);
+  const commodities = readFileSync(join(root, "lib/commodities.ts"), "utf8");
+  assert.match(commodities, /export function sourcedCommoditySelected/);
 });

@@ -1,4 +1,4 @@
-import { hs2Catalog } from "../hs-catalog";
+import { hs2Catalog } from "../hs-catalog.ts";
 
 export const FEATURED_PRODUCTS = [
   "0702 — Tomatoes",

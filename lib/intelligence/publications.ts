@@ -1,4 +1,4 @@
-import type { DeskSource } from "./types";
+import type { DeskSource } from "./types.ts";
 
 export const PUBLICATIONS = {
   oecdSwac2025: {

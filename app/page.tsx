@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import SiteHeader from "./components/SiteHeader";
 import { africaCountries } from "../lib/africa-countries";
 import { commodityDisplayName, commodityOptions, defaultCommodity } from "../lib/commodities";
-import { FIRST_SKU_HOME, hasSourcedFlows } from "../lib/reports/sku";
+import { DESK_ACCESS_COPY, FIRST_SKU_HOME, hasSourcedFlows } from "../lib/reports/sku";
+import { streamHref, streamLead, streamRoleHeading } from "../lib/trade-streams";
 
 export default function Home() {
   const [home, setHome] = useState(FIRST_SKU_HOME);
@@ -14,22 +15,18 @@ export default function Home() {
   const display = commodityDisplayName(shown);
   const sourced = options.filter((row) => row.group === "sourced");
   const rest = options.filter((row) => row.group === "all");
-  const href = (want: "buy" | "sell") => {
-    const params = new URLSearchParams({ home, want });
-    if (shown) params.set("product", shown);
-    return `/report?${params}`;
-  };
 
   return (
     <main className="simple-home">
       <SiteHeader />
       <section className="simple-hero">
-        <h1>
-          I want to find suppliers for {display}. I am a supplier of {display}.
-        </h1>
+        <h1>{streamLead(home)}.</h1>
         <p>
-          Every listed commodity is selectable. Sourced corridors only — empty if we have no official print.
-          Not a live supplier list, not escrow.
+          Pick {home} and an optional commodity. The importer stream lists which African countries
+          send {display} into {home} when we have a sourced print. Empty if we do not. The
+          supplier stream stays separate. Where we have a reported series, the importer stream
+          includes our in-house outlook. Not a live price, not a guaranteed profit, not named live
+          counterparties, and not escrow.
         </p>
         <label>
           Country
@@ -74,18 +71,18 @@ export default function Home() {
           </select>
         </label>
         <div className="intent-row">
-          <a className="sell-cta" href={href("buy")}>
-            I want to find suppliers for {display}
+          <a className="sell-cta" href={streamHref("import", home, shown)}>
+            {streamRoleHeading("import", home)}
           </a>
-          <a className="buy-cta" href={href("sell")}>
-            I am a supplier of {display}
+          <a className="buy-cta" href={streamHref("supply", home, shown)}>
+            {streamRoleHeading("supply", home)}
           </a>
         </div>
       </section>
       <footer>
         <b>TradeSafe Africa</b>
         <span>
-          We do not hold trade funds. Payment for goods stays at your bank.{" "}
+          We do not hold trade funds. Payment for goods stays at your bank. {DESK_ACCESS_COPY}{" "}
           <a href="/terms">Terms</a>
         </span>
       </footer>

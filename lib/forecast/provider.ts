@@ -7,11 +7,15 @@ import type { DemandOutlook, DemandOutlookInput, ForecastEnvLike, ForecastRuntim
 type FetchLike = typeof fetch;
 
 export { forecastConfigFromEnv, selectForecastProvider } from "./env.ts";
-export { computeInHouseOutlook } from "./in-house.ts";
+export { computeInHouseOutlook, outlookIsOfferable, seriesHasDemandHistory } from "./in-house.ts";
 export {
+  emptyPredictionCopy,
   forecastModelLabel,
   forecastSourceForOutlook,
+  OUR_PREDICTION_HEADING,
   outlookClaimsTimesfm,
+  predictionDirectionLabel,
+  predictionDisclaimer,
   publicForecastMethod,
   timesfmLabelIsHonest,
   TRADESAFE_PREDICTIONS_LABEL,

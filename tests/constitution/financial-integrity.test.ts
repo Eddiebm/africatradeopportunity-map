@@ -5,6 +5,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { estimateDealEconomics, estimateWorksheetEconomics, parseWorksheetField } from "../../lib/landed-cost.ts";
 import { goodsTotalFromQuote, toMinorUnits } from "../../lib/money.ts";
+import { assemblePack } from "../../lib/prices/assemble.ts";
 
 const root = join(fileURLToPath(new URL("../..", import.meta.url)));
 
@@ -116,6 +117,51 @@ test("missing unit price or quantity does not invent a goods total", () => {
   if (known.status === "known") {
     assert.equal(known.minor, Math.round((toMinorUnits(11200.1) ?? 0) * 18.5));
     assert.equal(known.major, known.minor / 100);
+  }
+});
+
+test("worksheet economics use integer minor units, not IEEE goods arithmetic", () => {
+  const src = read("lib/landed-cost.ts");
+  assert.match(src, /toMinorUnits/, "D-MONEY-001: estimateWorksheetEconomics must use integer minor units");
+  assert.match(src, /fromMinorUnits/, "D-MONEY-001: worksheet totals convert back from minor units");
+  assert.doesNotMatch(
+    src,
+    /landed = buy \+ freight \+ border \+ finance \+ \(buy \* loss\) \/ 100/,
+    "D-MONEY-001: do not add worksheet dollars as IEEE floats",
+  );
+});
+
+test("country report does not auto-fill worksheet from Comtrade or fallback lanes", () => {
+  const src = read("app/components/CountryReport.tsx");
+  const stack = read("app/components/CostStack.tsx");
+  const offers = read("lib/intelligence/cost-offers.ts");
+  assert.match(src, /streamCostsKicker/);
+  assert.match(src, /sourcedCostOffers/);
+  assert.match(src, /CostStack/);
+  assert.match(src, /Here are the potential costs and potential profits/);
+  assert.match(stack, /Your figure \(optional\)/);
+  assert.match(offers, /that is the gap/);
+  assert.match(offers, /Recorded customs average \/ unit value/);
+  assert.match(offers, /Not a supplier quote, not a buy price/);
+  assert.doesNotMatch(src, /setBuy\([^)]*offer/);
+  assert.doesNotMatch(src, /REFERENCE_LANES/);
+  assert.doesNotMatch(offers, /allowFallbackGoods/);
+  assert.doesNotMatch(offers, /REFERENCE_LANES/);
+  assert.doesNotMatch(offers, /assembleCorridor/);
+  assert.match(offers, /amountMinor: null/, "sourced offers must not invent a buy dollar");
+});
+
+test("empty price pack does not ship seed freight, border, or finance as live dollars", () => {
+  const pack = assemblePack([], null);
+  assert.ok(pack.lanes.length > 0);
+  for (const lane of pack.lanes) {
+    assert.equal(lane.buy, 0, `${lane.product} buy must stay missing without Comtrade fallback`);
+    assert.equal(lane.sell, 0, `${lane.product} sell must stay missing`);
+    assert.equal(lane.freight, 0, `${lane.product} freight must not copy REFERENCE_LANES`);
+    assert.equal(lane.border, 0, `${lane.product} border must not copy REFERENCE_LANES`);
+    assert.equal(lane.finance, 0, `${lane.product} finance must not copy REFERENCE_LANES`);
+    assert.equal(lane.loss, 0, `${lane.product} loss must not copy REFERENCE_LANES`);
+    assert.equal(lane.goodsStatus, "missing");
   }
 });
 

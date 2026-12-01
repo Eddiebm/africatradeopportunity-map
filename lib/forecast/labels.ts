@@ -1,7 +1,39 @@
-import { type DemandOutlook, type ForecastEvidenceCategory } from "./types.ts";
+import { type DemandOutlook, type ForecastEvidenceCategory, type OutlookDirection } from "./types.ts";
 
 /** User-facing product name. Engine identity stays in evidenceCategory / modelId. */
 export const TRADESAFE_PREDICTIONS_LABEL = "TradeSafe Predictions";
+export const OUR_PREDICTION_HEADING = "Our prediction";
+
+export function emptyPredictionCopy(country: string, display: string): { title: string; body: string } {
+  const name = display.trim() || "this commodity";
+  const place = country.trim() || "this country";
+  return {
+    title: `We have no prediction for ${name} in ${place}`,
+    body: "No reported series. We will not invent a chart. In-house outlook only — not TimesFM, not a live price, and not a guaranteed profit.",
+  };
+}
+
+export function predictionDisclaimer(inHouse: boolean): string {
+  if (inHouse) {
+    return "In-house outlook from reported Comtrade history. Not TimesFM, not a live price, not a purchase order, and not a guaranteed profit.";
+  }
+  return `${TRADESAFE_PREDICTIONS_LABEL} from reported Comtrade values. This is a statistical projection, not a live price, not a purchase order, and not a guaranteed profit.`;
+}
+
+export function predictionDirectionLabel(direction: OutlookDirection): string {
+  switch (direction) {
+    case "rising":
+      return "rising";
+    case "falling":
+      return "falling";
+    case "stable":
+      return "stable";
+    default: {
+      const _never: never = direction;
+      return _never;
+    }
+  }
+}
 
 function evidenceKicker(category: ForecastEvidenceCategory): string {
   switch (category) {

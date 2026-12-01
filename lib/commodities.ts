@@ -63,3 +63,8 @@ export function cardMatchesCommodity(
   if (!hs) return false;
   return card.hsCode === hs || card.hsCode.startsWith(hs) || hs.startsWith(card.hsCode);
 }
+
+export function sourcedCommoditySelected(home: string, selected: string): boolean {
+  if (!selected) return false;
+  return sourcedCommodities(home).some((row) => cardMatchesCommodity(row, selected));
+}

@@ -1,12 +1,13 @@
-import { cite, type PublicationId } from "./publications";
+import { cite, type PublicationId } from "./publications.ts";
 import {
   ALL_YEAR,
   isCompleteBrief,
   knowledgeFromClaim,
   type ClaimStatus,
   type DeskBrief,
+  type PhysicalPlace,
   type Stance,
-} from "./types";
+} from "./types.ts";
 
 const ECOWAS12 = [
   "Benin",
@@ -86,6 +87,8 @@ type Role = {
   destination?: string;
   headline: string;
   why: string;
+  /** Only places already named in measured / why / watch for this role. */
+  places?: PhysicalPlace[];
 };
 
 type Corridor = {
@@ -103,6 +106,20 @@ type Corridor = {
 
 const TOMATO_LEAN = [12, 1, 2, 3, 4];
 const TOMATO_GLUT = [6, 7, 8, 9, 10];
+
+/** OECD/SWAC Map 2.2 names Tamale as the tomato market; watch names Paga/Hamile. */
+const TAMALE_TOMATO_PLACES: PhysicalPlace[] = [
+  { name: "Tamale", kind: "market", place: "Ghana" },
+  { name: "Paga", kind: "border_post", place: "Ghana–Burkina Faso border" },
+  { name: "Hamile", kind: "border_post", place: "Ghana–Burkina Faso border" },
+];
+
+/** OECD/SWAC Map 2.2: Tamale onions follow a lean/peak origin split. */
+const TAMALE_ONION_PLACES: PhysicalPlace[] = [{ name: "Tamale", kind: "market", place: "Ghana" }];
+
+/** OECD/SWAC UrbanFoodPlus names Bamako and Ouagadougou as city offtakes. */
+const BAMAKO_PLACES: PhysicalPlace[] = [{ name: "Bamako", kind: "market", place: "Mali" }];
+const OUAGADOUGOU_PLACES: PhysicalPlace[] = [{ name: "Ouagadougou", kind: "market", place: "Burkina Faso" }];
 
 const CORRIDORS: Corridor[] = [
   {
@@ -126,6 +143,7 @@ const CORRIDORS: Corridor[] = [
         destination: "Ghana",
         headline: "If you live in Ghana, consider tomatoes from Burkina Faso during December–April.",
         why: "Ghana’s lean in Tamale. OECD/SWAC: approximately 90% of tomatoes in that market come from Burkina Faso in the lean. NTTT: ~100 000 tonnes of regional imports a year versus 1 700 tonnes in compiled 2022 data. IFPRI: Upper East irrigated supply (late December–April) does not fill national demand.",
+        places: TAMALE_TOMATO_PLACES,
       },
       {
         home: "Burkina Faso",
@@ -135,6 +153,7 @@ const CORRIDORS: Corridor[] = [
         destination: "Ghana",
         headline: "If you live in Burkina Faso, consider selling tomatoes to Ghana during December–April.",
         why: "This is Ghana’s lean, not Burkina’s inbound. OECD/SWAC: Tamale takes ~90% Burkina tomatoes in the lean and is fully Ghanaian in the peak. Burkina exported 73% of tomato production to the regional market (2014–20). Do not reverse the truck in Ghana’s harvest.",
+        places: TAMALE_TOMATO_PLACES,
       },
     ],
   },
@@ -192,6 +211,7 @@ const CORRIDORS: Corridor[] = [
         destination: "Ghana",
         headline: "If you live in Ghana, consider onions from Niger and Burkina Faso — year-round, strongest when local supply is thinnest.",
         why: "OECD/SWAC: Ghana takes 64% of Niger’s regional onion exports and imports 75% of its onions from Niger. IFPRI: Niger and Burkina dominate the Ghana onion market all year; April–June is almost empty locally.",
+        places: TAMALE_ONION_PLACES,
       },
       {
         home: "Burkina Faso",
@@ -201,6 +221,7 @@ const CORRIDORS: Corridor[] = [
         destination: "Ghana",
         headline: "If you live in Burkina Faso, consider selling onions to Ghana year-round.",
         why: "IFPRI: Burkina (with Niger) dominates Ghana’s onion market all year. OECD/SWAC maps Tamale’s off-season as regional. Sell Burkina-origin sacks — do not assume Niger transit is sitting in Ouagadougou. Niger, not Burkina, is the OECD’s 68% regional onion exporter.",
+        places: TAMALE_ONION_PLACES,
       },
       {
         home: "Niger",
@@ -516,6 +537,7 @@ const CORRIDORS: Corridor[] = [
         destination: "Mali",
         headline: "If you live in Mali, Bamako’s plantain, avocado, yam and cassava are mostly regional — not Malian harvest.",
         why: "OECD/SWAC: 97% of plantain and 96% of avocados consumed in Bamako are brought in through regional trade; yam and fish 67%, cassava 50%. Close to a third of the city’s food is regional.",
+        places: BAMAKO_PLACES,
       },
       {
         home: "Côte d’Ivoire",
@@ -525,6 +547,7 @@ const CORRIDORS: Corridor[] = [
         destination: "Mali",
         headline: "If you live in Côte d’Ivoire, Bamako is a documented offtake for regional plantain and other foods.",
         why: "OECD/SWAC: Bamako takes 97% of its plantain from regional trade. Coastal surplus feeding a Sahel capital is the measured pattern — still not a bid.",
+        places: BAMAKO_PLACES,
       },
       {
         home: "Burkina Faso",
@@ -534,6 +557,7 @@ const CORRIDORS: Corridor[] = [
         destination: "Burkina Faso",
         headline: "If you live in Burkina Faso, Ouagadougou’s avocados and onions are largely regional — not a local harvest story.",
         why: "OECD/SWAC UrbanFoodPlus: 96% of avocados, 57% of oranges and 54% of onions entering Ouagadougou come from West Africa. Traced regional inflows are 14% of city food, plus 9% from border markets.",
+        places: OUAGADOUGOU_PLACES,
       },
     ],
   },
@@ -847,6 +871,7 @@ function fromCorridor(corridor: Corridor, role: Role): DeskBrief {
     knowledge: knowledgeFromClaim(corridor.status),
     origin: role.origin,
     destination: role.destination,
+    places: role.places,
   };
 }
 

@@ -1,4 +1,5 @@
-import type { KnowledgeState } from "./intelligence/types";
+import type { KnowledgeState } from "./intelligence/types.ts";
+import { fromMinorUnits, toMinorUnits } from "./money.ts";
 
 export type DealCostLines = {
   supplierCost?: number | null;
@@ -112,7 +113,12 @@ export function estimateDealEconomics(cost?: DealCostLines | null): DealEconomic
 
 export function moneyLabel(amount: number | null): string {
   if (amount == null) return "Unknown";
-  return `$${amount.toLocaleString()}`;
+  const minor = toMinorUnits(amount);
+  if (minor == null) return "Unknown";
+  return `$${fromMinorUnits(minor).toLocaleString(undefined, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 export type WorksheetLineId = "buy" | "sell" | "freight" | "border" | "loss" | "finance";
@@ -151,10 +157,32 @@ function worksheetKnowledge(excluded: WorksheetLineId[]): KnowledgeState {
   return "supplied-unverified";
 }
 
+export function worksheetLineLabel(id: WorksheetLineId): string {
+  switch (id) {
+    case "buy":
+      return "supplier cost";
+    case "sell":
+      return "expected buyer revenue";
+    case "freight":
+      return "freight";
+    case "border":
+      return "duty, VAT, border";
+    case "loss":
+      return "loss / spoilage";
+    case "finance":
+      return "finance / FX";
+    default: {
+      const _never: never = id;
+      return _never;
+    }
+  }
+}
+
 /**
  * Trader worksheet: only the six typed lines. Insurance/inspection are
  * not on this form (not-applicable), so they must not force $0 profit.
  * Missing typed lines stay excluded; incomplete arithmetic is HOLD.
+ * Money is integer minor units — not `unitPrice * quantity` IEEE floats.
  */
 export function estimateWorksheetEconomics(inputs: WorksheetInputs): WorksheetEconomics {
   const collected: Record<WorksheetLineId, number | null> = {
@@ -176,10 +204,24 @@ export function estimateWorksheetEconomics(inputs: WorksheetInputs): WorksheetEc
 
   let landed: number | null = null;
   if (costsReady && buy != null && freight != null && border != null && loss != null && finance != null) {
-    landed = buy + freight + border + finance + (buy * loss) / 100;
+    const buyMinor = toMinorUnits(buy);
+    const freightMinor = toMinorUnits(freight);
+    const borderMinor = toMinorUnits(border);
+    const financeMinor = toMinorUnits(finance);
+    if (buyMinor != null && freightMinor != null && borderMinor != null && financeMinor != null) {
+      const lossMinor = Math.round((buyMinor * loss) / 100);
+      landed = fromMinorUnits(buyMinor + freightMinor + borderMinor + financeMinor + lossMinor);
+    }
   }
 
-  const implied = landed != null && sell != null ? sell - landed : null;
+  let implied: number | null = null;
+  if (landed != null && sell != null) {
+    const landedMinor = toMinorUnits(landed);
+    const sellMinor = toMinorUnits(sell);
+    if (landedMinor != null && sellMinor != null) {
+      implied = fromMinorUnits(sellMinor - landedMinor);
+    }
+  }
   return {
     landed,
     implied,

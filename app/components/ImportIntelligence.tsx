@@ -1,7 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { PRODUCT_OPTIONS } from "../../lib/prices/catalog";
-import { forecastModelLabel, publicForecastMethod } from "../../lib/forecast/labels";
+import { outlookIsOfferable } from "../../lib/forecast/in-house";
+import {
+  emptyPredictionCopy,
+  forecastModelLabel,
+  OUR_PREDICTION_HEADING,
+  predictionDisclaimer,
+  publicForecastMethod,
+} from "../../lib/forecast/labels";
 
 type Outlook = {
   nextYear: number;
@@ -17,6 +24,7 @@ type Outlook = {
   usedTimesfm?: boolean;
   horizon?: number;
   sourceDate?: string;
+  forecastValues?: Array<{ period: string; value: number }>;
 };
 
 type Intel = {
@@ -73,6 +81,13 @@ export default function ImportIntelligence({ country }: { country: string }) {
     } else setState(result.error || "No result was returned.");
   }
   const model = data ? modelCopy(data.outlook) : null;
+  const offerable = data
+    ? outlookIsOfferable({
+        value: data.outlook.value,
+        forecastValues: data.outlook.forecastValues || [],
+      })
+    : false;
+  const emptyOutlook = data ? emptyPredictionCopy(data.country, data.product) : null;
   return (
     <section className="intel">
       <div className="intelhead">
@@ -123,21 +138,30 @@ export default function ImportIntelligence({ country }: { country: string }) {
             </p>
             <i>{data.current.status}</i>
           </div>
-          <div className="forecast">
-            <small>TRADESAFE PREDICTIONS</small>
-            <em className="model">{model.kicker}</em>
-            <b>{usd(data.outlook.value)}</b>
-            <h3>
-              {data.outlook.direction} · {(data.outlook.growthRate * 100).toFixed(1)}%
-            </h3>
-            <p>
-              {model.name}. {publicForecastMethod(data.outlook.method)} This is a market signal, not verified buyer demand.
-            </p>
-            <div>
-              <span style={{ width: `${data.outlook.confidence}%` }} />
-              <i>{data.outlook.confidence}% confidence</i>
+          {offerable ? (
+            <div className="forecast">
+              <small>{OUR_PREDICTION_HEADING.toUpperCase()}</small>
+              <em className="model">{model.inHouse ? "In-house outlook" : model.kicker}</em>
+              <b>{usd(data.outlook.value)}</b>
+              <h3>
+                {data.outlook.direction} · {(data.outlook.growthRate * 100).toFixed(1)}%
+              </h3>
+              <p>
+                {predictionDisclaimer(model.inHouse)} {publicForecastMethod(data.outlook.method)} This is a market signal, not verified buyer demand.
+              </p>
+              <div>
+                <span style={{ width: `${data.outlook.confidence}%` }} />
+                <i>{data.outlook.confidence}% confidence</i>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="forecast">
+              <small>{OUR_PREDICTION_HEADING.toUpperCase()}</small>
+              <p>
+                {emptyOutlook?.title}. {emptyOutlook?.body}
+              </p>
+            </div>
+          )}
           <div className="suppliers">
             <small>RECORDED AFRICAN SUPPLIERS · {data.supply.period}</small>
             {data.supply.africanSuppliers.length ? (

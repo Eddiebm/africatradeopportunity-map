@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forecastConfigFromEnv, selectForecastProvider } from "../lib/forecast/env.ts";
-import { computeInHouseOutlook } from "../lib/forecast/in-house.ts";
-import { forecastModelLabel, forecastSourceForOutlook, outlookClaimsTimesfm, publicForecastMethod, timesfmLabelIsHonest, TRADESAFE_PREDICTIONS_LABEL } from "../lib/forecast/labels.ts";
+import { computeInHouseOutlook, outlookIsOfferable, seriesHasDemandHistory } from "../lib/forecast/in-house.ts";
+import { emptyPredictionCopy, forecastModelLabel, forecastSourceForOutlook, outlookClaimsTimesfm, predictionDisclaimer, publicForecastMethod, timesfmLabelIsHonest, TRADESAFE_PREDICTIONS_LABEL } from "../lib/forecast/labels.ts";
 import { resolveDemandOutlook } from "../lib/forecast/provider.ts";
 import type { DemandOutlook, DemandOutlookInput } from "../lib/forecast/types.ts";
 
@@ -105,6 +105,32 @@ test("in-house formula stays deterministic CAGR/momentum/World Bank", () => {
   assert.equal(outlook.confidence, 70);
   assert.match(outlook.method, /TradeSafe Predictions/);
   assertNoTimesfmClaim(outlook, "direct in-house");
+  assert.equal(outlookIsOfferable(outlook), true);
+  assert.equal(seriesHasDemandHistory(sampleInput.annual, sampleInput.monthly), true);
+});
+
+test("empty series is not an offerable prediction", () => {
+  const emptyInput: DemandOutlookInput = {
+    ...sampleInput,
+    annual: [
+      { period: "2023", value: 0 },
+      { period: "2024", value: null },
+    ],
+    monthly: [],
+    annualizedCurrent: 0,
+    monthsReported: 0,
+  };
+  const outlook = computeInHouseOutlook(emptyInput);
+  assert.equal(seriesHasDemandHistory(emptyInput.annual, emptyInput.monthly), false);
+  assert.equal(outlook.value, 0);
+  assert.equal(outlook.forecastValues.length, 0);
+  assert.equal(outlook.usedTimesfm, false);
+  assert.equal(outlookIsOfferable(outlook), false);
+  const copy = emptyPredictionCopy("Ghana", "Rice");
+  assert.match(copy.title, /no prediction for Rice in Ghana/);
+  assert.match(copy.body, /will not invent a chart/i);
+  assert.match(predictionDisclaimer(true), /in-house outlook/i);
+  assert.match(predictionDisclaimer(true), /not TimesFM/i);
 });
 
 test("TimesFM POST sends Comtrade series and bearer token", async () => {

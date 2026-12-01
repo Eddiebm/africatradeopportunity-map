@@ -52,8 +52,8 @@ export default function SignInPage() {
           <p>ACCOUNT</p>
           <h1>{mode === "signin" ? "Sign in" : "Create an account"}</h1>
           <p className="authlead">
-            Reports are free to read. Sign in only if you need a deal desk.
-            We do not send a verification email yet.
+            Reports stay readable without an account. Sign in to open your desk — report, markets,
+            costs, predictions, intelligence, and account. We do not send a verification email yet.
           </p>
         </div>
       </section>

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { moneyMajorLabel } from "../../lib/money";
+import { DESK_ACCESS_COPY } from "../../lib/reports/sku";
 import SiteHeader from "../components/SiteHeader";
 
 type Listing = { id: number; role: string; product: string; origin: string; destination: string; volume: string; status: string };
@@ -128,7 +129,7 @@ export default function Marketplace() {
         <div>
           <p>SIGNED-IN MATCHING</p>
           <h1>Matches are not the stranger product</h1>
-          <span>Strangers buy a country report. This desk is only for signed-in listings. Contact is withheld until mutual interest and review. A quote does not move money. We do not email follow-up yet.</span>
+          <span>{DESK_ACCESS_COPY} This matching desk is only for signed-in listings. Contact is withheld until mutual interest and review. A quote does not move money. We do not email follow-up yet.</span>
         </div>
         <aside><b>{data?.suggestions.length || 0}</b><span>current suggestions</span></aside>
       </section>
