@@ -15,7 +15,7 @@ export default function Home() {
       <SiteHeader />
       <section className="simple-hero">
         <h1>I want to buy. I want to sell.</h1>
-        <p>Pick your country. We only show sourced corridors. Not escrow, not a buyer.</p>
+        <p>Places, a sourced window, then your costs and profit. Not escrow, not a buyer.</p>
         <label>
           Country
           <select value={home} onChange={(e) => setHome(e.target.value)}>

@@ -86,66 +86,108 @@ function statusLabel(status: ClaimStatus): string {
   }
 }
 
-function whenCopy(card: DeskCard): string {
-  if (card.months.length === 12) {
-    if (card.status === "official_print") {
-      return `Recorded annual print (${card.monthLabel}). Not a harvest calendar.`;
-    }
-    return `${card.monthLabel}. No official harvest calendar on this corridor.`;
+function uniquePlaces(names: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const name of names) {
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    out.push(name);
   }
-  return `Sourced window: ${card.monthLabel}.`;
+  return out;
 }
 
-function cardLine(card: DeskCard): string {
-  const places = card.countries.join(", ");
-  switch (card.stance) {
+function placeNames(card: DeskCard, home: string, want: Want): string[] {
+  const named = card.countries.length
+    ? card.countries
+    : [card.origin, card.destination].filter((value): value is string => Boolean(value));
+  switch (want) {
     case "buy":
-      return places ? `from ${places}` : card.monthLabel;
+      return uniquePlaces([...named, home]);
     case "sell":
-      return places ? `to ${places}` : card.monthLabel;
-    case "avoid":
-      return card.monthLabel;
+      return uniquePlaces([home, ...named]);
     default: {
-      const _never: never = card.stance;
+      const _never: never = want;
       return _never;
     }
   }
 }
 
-function BriefBlock({ card }: { card: DeskCard }) {
+function timeCopy(card: DeskCard, want: Want): string {
+  if (card.months.length < 12) {
+    switch (want) {
+      case "buy":
+        return `You can buy ${card.monthLabel}.`;
+      case "sell":
+        return `You can sell ${card.monthLabel}.`;
+      default: {
+        const _never: never = want;
+        return _never;
+      }
+    }
+  }
+  return "No sourced season. Recorded print is year-round, not a harvest calendar.";
+}
+
+function SourceDetails({ card }: { card: DeskCard }) {
+  return (
+    <details className="report-details">
+      <summary>Details</summary>
+      <p>{card.why}</p>
+      <p className="watch">
+        <b>Watch:</b> {card.watch}
+      </p>
+      <p className="report-meta">
+        HS {card.hsCode} · {statusLabel(card.status)} · {card.monthLabel}
+      </p>
+      <p className="measured">
+        <b>Measured:</b> {card.measured}
+      </p>
+      <ul className="sources">
+        {card.sources.map((source) => (
+          <li key={source.id}>
+            <a href={source.url} target="_blank" rel="noreferrer">
+              {source.name}
+            </a>
+            <span>
+              {source.publisher} · as of {source.asOf}
+              {source.coverage ? ` · ${source.coverage}` : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function CorridorBlock({
+  card,
+  home,
+  want,
+}: {
+  card: DeskCard;
+  home: string;
+  want: Want;
+}) {
   return (
     <article className={`report-brief ${card.stance}`}>
       <h3>{card.product}</h3>
-      <p className="report-note">{cardLine(card)}</p>
-      <details className="report-details">
-        <summary>Details</summary>
-        <p>{card.why}</p>
-        <p className="watch">
-          <b>Watch:</b> {card.watch}
-        </p>
-        <p className="report-meta">
-          HS {card.hsCode} · {statusLabel(card.status)} · {card.monthLabel}
-        </p>
-        <p className="measured">
-          <b>Measured:</b> {card.measured}
-        </p>
-        <p className="when-line">
-          <b>When:</b> {whenCopy(card)}
-        </p>
-        <ul className="sources">
-          {card.sources.map((source) => (
-            <li key={source.id}>
-              <a href={source.url} target="_blank" rel="noreferrer">
-                {source.name}
-              </a>
-              <span>
-                {source.publisher} · as of {source.asOf}
-                {source.coverage ? ` · ${source.coverage}` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <ul className="place-list">
+        {placeNames(card, home, want).map((place) => (
+          <li key={place}>{place}</li>
+        ))}
+      </ul>
+      <p className="time-line">{timeCopy(card, want)}</p>
+      <SourceDetails card={card} />
+    </article>
+  );
+}
+
+function AvoidBlock({ card }: { card: DeskCard }) {
+  return (
+    <article className={`report-brief ${card.stance}`}>
+      <h3>{card.product}</h3>
+      <SourceDetails card={card} />
     </article>
   );
 }
@@ -264,21 +306,21 @@ export default function CountryReport() {
       {desk && want && empty ? (
         <section className="report-section" id={want}>
           {cards.length ? (
-            cards.map((card) => <BriefBlock card={card} key={card.id} />)
+            cards.map((card) => <CorridorBlock card={card} home={home} want={want} key={card.id} />)
           ) : (
             <EmptySection title={empty.title} body={empty.body} />
           )}
         </section>
       ) : null}
 
-      {desk && want ? (
-        <details className="report-more">
-          <summary>More (watch, numbers, papers)</summary>
-          {avoidCards.map((card) => (
-            <BriefBlock card={card} key={card.id} />
-          ))}
-          {deskComplete ? <p className="report-note">{deskComplete.why}</p> : null}
-          <p className="report-note">Empty is unknown, not $0.</p>
+      {desk && want && cards.length ? (
+        <section className="report-section worksheet" id="numbers">
+          <div className="report-kicker">
+            <h2>Potential costs and profits</h2>
+          </div>
+          <p className="report-note">
+            Numbers you type. Empty is unknown, not $0. Not a quote and not a TradeSafe price.
+          </p>
           <div className="worksheet-grid">
             <label>
               Supplier cost ($)
@@ -307,11 +349,11 @@ export default function CountryReport() {
           </div>
           <div className={`worksheet-result${worksheet.decision === "HOLD" ? " hold" : ""}`}>
             <span>
-              <small>YOUR LANDED COST</small>
+              <small>POTENTIAL COST</small>
               <b>{moneyLabel(worksheet.landed)}</b>
             </span>
             <span>
-              <small>YOUR IMPLIED RESULT</small>
+              <small>POTENTIAL PROFIT</small>
               <b>{moneyLabel(worksheet.implied)}</b>
             </span>
             <p>
@@ -320,6 +362,16 @@ export default function CountryReport() {
                 : "Arithmetic on numbers you typed — not a quote."}
             </p>
           </div>
+        </section>
+      ) : null}
+
+      {desk && want ? (
+        <details className="report-more">
+          <summary>More (watch, papers)</summary>
+          {avoidCards.map((card) => (
+            <AvoidBlock card={card} key={card.id} />
+          ))}
+          {deskComplete ? <p className="report-note">{deskComplete.why}</p> : null}
           <p className="report-note">
             We do not hold trade funds. Payment for goods stays at your bank. Not escrow.
           </p>
