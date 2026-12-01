@@ -91,7 +91,9 @@ export const TurnstileField = forwardRef<
 
   useEffect(() => {
     whenTurnstileReady(renderWidget);
+    const poll = window.setInterval(renderWidget, 250);
     return () => {
+      window.clearInterval(poll);
       readyWaiters.delete(renderWidget);
       if (widgetId.current && window.turnstile) {
         window.turnstile.remove(widgetId.current);
