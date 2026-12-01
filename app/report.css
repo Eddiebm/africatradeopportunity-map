@@ -4,6 +4,13 @@
 .simple-hero p{font:16px/1.5 Arial;color:#4f5f55;margin:0}
 .simple-hero label{font-size:16px;display:flex;flex-direction:column;gap:8px}
 .simple-hero select{min-height:48px;font-size:16px;padding:12px;border:1px solid var(--line);background:#fff}
+.intent-row{display:flex;flex-direction:column;gap:12px}
+.simple-hero .intent-row a{width:100%}
+.buy-cta{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:var(--forest);text-decoration:none;padding:14px 18px;font:700 16px Arial;min-height:48px;width:100%;border:2px solid var(--forest);box-sizing:border-box}
+.buy-cta:hover{background:#e8efe9}
+.intent-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.intent-tabs button{min-height:48px;border:1px solid var(--line);background:#fff;font:700 16px Arial;color:var(--ink);cursor:pointer}
+.intent-tabs button.on{background:var(--forest);color:#fff;border-color:var(--forest)}
 .simple-home footer{display:block;margin-top:auto;padding:20px 16px;font-size:14px;line-height:1.5;color:#6b766f;border-top:1px solid var(--line)}
 .simple-home footer b{display:block;font:16px Georgia;color:var(--ink);margin-bottom:6px}
 .simple-home footer a{color:var(--forest)}
@@ -117,6 +124,7 @@
 .site-header{padding:12px 4vw}
 .sell-hero{padding:48px 4vw 36px;grid-template-columns:1.15fr .85fr;gap:40px}
 .sell-cta{width:max-content}
+.simple-hero .intent-row a{width:100%}
 .sell-sections{margin:0 4vw 36px}
 .sell-sections ol{grid-template-columns:repeat(3,1fr);gap:16px 24px}
 .sell-home .desk.sell-picker{display:grid;grid-template-columns:235px 1fr 350px;margin:0 2vw}
