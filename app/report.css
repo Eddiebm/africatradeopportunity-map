@@ -8,8 +8,8 @@
 .simple-hero .intent-row a{width:100%}
 .buy-cta{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:var(--forest);text-decoration:none;padding:14px 18px;font:700 16px Arial;min-height:48px;width:100%;border:2px solid var(--forest);box-sizing:border-box}
 .buy-cta:hover{background:#e8efe9}
-.intent-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.intent-tabs button{min-height:48px;border:1px solid var(--line);background:#fff;font:700 16px Arial;color:var(--ink);cursor:pointer}
+.intent-tabs{display:grid;grid-template-columns:1fr;gap:8px}
+.intent-tabs button{min-height:48px;border:1px solid var(--line);background:#fff;font:700 16px Arial;color:var(--ink);cursor:pointer;padding:8px 10px}
 .intent-tabs button.on{background:var(--forest);color:#fff;border-color:var(--forest)}
 .simple-home footer{display:block;margin-top:auto;padding:20px 16px;font-size:14px;line-height:1.5;color:#6b766f;border-top:1px solid var(--line)}
 .simple-home footer b{display:block;font:16px Georgia;color:var(--ink);margin-bottom:6px}

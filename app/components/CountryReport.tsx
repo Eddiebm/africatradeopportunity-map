@@ -24,12 +24,25 @@ function parseWant(value: string | null): Want | null {
 }
 
 function wantHeading(want: Want | null): string {
-  if (!want) return "Buy or sell";
+  if (!want) return "Find suppliers, or be one";
   switch (want) {
     case "buy":
-      return "I want to buy";
+      return "I want to find suppliers";
     case "sell":
-      return "I want to sell";
+      return "I am a supplier";
+    default: {
+      const _never: never = want;
+      return _never;
+    }
+  }
+}
+
+function wantHonesty(want: Want): string {
+  switch (want) {
+    case "buy":
+      return "These are sourced origins, not named live suppliers on this site.";
+    case "sell":
+      return "These are recorded offtakes, not named live buyers on this site.";
     default: {
       const _never: never = want;
       return _never;
@@ -54,13 +67,13 @@ function emptyCopy(want: Want, home: string): { title: string; body: string } {
   switch (want) {
     case "buy":
       return {
-        title: `Nothing sourced to buy into ${home}`,
-        body: "No official import corridor on this home. We will not invent a supplier.",
+        title: `No sourced supplier origins for ${home}`,
+        body: "We will not invent a supplier. Empty is the report.",
       };
     case "sell":
       return {
-        title: `Nothing sourced to sell from ${home}`,
-        body: "No official export corridor on this home. We will not invent an offtaker.",
+        title: `No sourced offtake for ${home}`,
+        body: "We will not invent a buyer. Empty is the report.",
       };
     default: {
       const _never: never = want;
@@ -117,9 +130,9 @@ function timeCopy(card: DeskCard, want: Want): string {
   if (card.months.length < 12) {
     switch (want) {
       case "buy":
-        return `You can buy ${card.monthLabel}.`;
+        return `You can source here ${card.monthLabel}.`;
       case "sell":
-        return `You can sell ${card.monthLabel}.`;
+        return `You can sell here ${card.monthLabel}.`;
       default: {
         const _never: never = want;
         return _never;
@@ -291,11 +304,11 @@ export default function CountryReport() {
             </select>
           </label>
           <div className="intent-tabs">
-            <button type="button" className={want === "sell" ? "on" : ""} onClick={() => pickWant("sell")}>
-              I want to sell
-            </button>
             <button type="button" className={want === "buy" ? "on" : ""} onClick={() => pickWant("buy")}>
-              I want to buy
+              Find suppliers
+            </button>
+            <button type="button" className={want === "sell" ? "on" : ""} onClick={() => pickWant("sell")}>
+              I am a supplier
             </button>
           </div>
         </form>
@@ -305,6 +318,7 @@ export default function CountryReport() {
 
       {desk && want && empty ? (
         <section className="report-section" id={want}>
+          <p className="report-note">{wantHonesty(want)}</p>
           {cards.length ? (
             cards.map((card) => <CorridorBlock card={card} home={home} want={want} key={card.id} />)
           ) : (

@@ -14,8 +14,10 @@ export default function Home() {
     <main className="simple-home">
       <SiteHeader />
       <section className="simple-hero">
-        <h1>I want to buy. I want to sell.</h1>
-        <p>Places, a sourced window, then your costs and profit. Not escrow, not a buyer.</p>
+        <h1>I want to find suppliers. I am a supplier.</h1>
+        <p>
+          Sourced origins and offtakes for one country. Not a live supplier list, not escrow.
+        </p>
         <label>
           Country
           <select value={home} onChange={(e) => setHome(e.target.value)}>
@@ -28,11 +30,11 @@ export default function Home() {
           </select>
         </label>
         <div className="intent-row">
-          <a className="sell-cta" href={href("sell")}>
-            I want to sell
+          <a className="sell-cta" href={href("buy")}>
+            I want to find suppliers
           </a>
-          <a className="buy-cta" href={href("buy")}>
-            I want to buy
+          <a className="buy-cta" href={href("sell")}>
+            I am a supplier
           </a>
         </div>
       </section>

@@ -24,7 +24,7 @@ export default function SiteHeader(props: {
         <i>TS</i>
         <span>
           <b>TradeSafe Africa</b>
-          <small>{props.subtitle || "Buy or sell"}</small>
+          <small>{props.subtitle || "Find suppliers"}</small>
         </span>
       </a>
       <details className="nav-menu">
