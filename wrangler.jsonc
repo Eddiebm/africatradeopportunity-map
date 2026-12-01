@@ -31,7 +31,8 @@
     {
       "binding": "DB",
       "database_name": "africatradeopportunity-map-db",
-      "database_id": "9e16e66b-5260-45e8-9139-281b10a2cad6"
+      "database_id": "9e16e66b-5260-45e8-9139-281b10a2cad6",
+      "migrations_dir": "drizzle"
     }
   ]
 }

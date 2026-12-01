@@ -37,11 +37,11 @@ button{min-height:44px}
 .lanerow{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:14px}
 .lanerow>span:first-child{grid-column:1/3}
 .lanerow button{grid-column:1/3;width:100%;min-height:44px;padding:8px 12px}
-.intel{margin:0 0 36px}
-.intelhead{padding:20px 16px}
-.intelhead h2{font-size:26px}
+.intel{margin:0 0 24px}
+.intelhead{padding:16px}
+.intelhead h2{font-size:24px}
 .intelhead>div:last-child{grid-template-columns:1fr}
-.intelhead button{width:100%;min-height:44px}
+.intelhead button{width:100%;min-height:48px}
 .buildstatus{margin:0 0 24px}
 .dealhead h2,.execution h2,.insouts h2,.classhead h2{font-size:26px}
 }

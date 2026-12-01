@@ -56,6 +56,9 @@ export const TurnstileField = forwardRef<
     widgetId.current = window.turnstile.render(box.current, {
       sitekey: SITEKEY,
       action,
+      size: "normal",
+      appearance: "always",
+      theme: "light",
       "response-field": true,
       "response-field-name": "cf-turnstile-response",
       callback: (token: string) => {
@@ -106,7 +109,7 @@ export const TurnstileField = forwardRef<
         onReady={notifyTurnstileReady}
       />
       {/* Explicit render: do not use class cf-turnstile (that triggers implicit scan). */}
-      <div ref={box} data-action={action} />
+      <div className="turnstile-slot" ref={box} data-action={action} />
     </>
   );
 });

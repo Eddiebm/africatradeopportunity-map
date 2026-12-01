@@ -41,7 +41,7 @@ export default function Home() {
 
   return (
     <main className="sell-home">
-      <SiteHeader ctaHref={reportHref} ctaLabel={`Get ${home} report`} />
+      <SiteHeader />
 
       <section className="sell-hero">
         <p>COUNTRY REPORTS FOR AFRICAN TRADERS</p>
@@ -63,32 +63,20 @@ export default function Home() {
       <section className="sell-sections">
         <div>
           <p>WHAT YOU GET</p>
-          <h2>Six sections. Empty stays empty.</h2>
+          <h2>Three questions. Empty stays empty.</h2>
         </div>
         <ol>
           <li>
-            <b>Import</b>
-            <span>Sourced buy corridors only. No invented suppliers.</span>
+            <b>What can I sell?</b>
+            <span>Sourced export corridors only. No invented offtakers.</span>
           </li>
           <li>
-            <b>Export</b>
-            <span>Sourced sell corridors only. No invented offtakers.</span>
+            <b>What should I watch?</b>
+            <span>Named windows, tariffs, papers, and documented no-gos — or “no official seasonal print.”</span>
           </li>
           <li>
-            <b>When</b>
-            <span>Named publication windows, or “no official seasonal print.” Comtrade monthly is reported trade, not harvest.</span>
-          </li>
-          <li>
-            <b>Profit</b>
-            <span>A blank landed-cost worksheet you fill. Never a promised margin.</span>
-          </li>
-          <li>
-            <b>Pitfalls</b>
-            <span>Tariffs, AES levy, origin papers, perishability, licensed crops — where the desk already cites them.</span>
-          </li>
-          <li>
-            <b>Newbie</b>
-            <span>Documents, deal-killers, and that TradeSafe does not hold funds.</span>
+            <b>What numbers did I type?</b>
+            <span>A blank landed-cost worksheet. Unknown stays unknown, never a promised margin.</span>
           </li>
         </ol>
       </section>
@@ -167,7 +155,7 @@ export default function Home() {
       <footer>
         <b>TradeSafe Africa</b>
         <span>
-          Research reports. Not a verified buyer, not escrow, not a shipment. Deal rooms exist for signed-in traders with a named counterparty — they are not the product a stranger buys.
+          Research reports. Not a verified buyer, not escrow, not a shipment. <a href="/terms">Terms</a> · <a href="/signin">Sign in</a>
         </span>
       </footer>
     </main>

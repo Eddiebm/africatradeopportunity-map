@@ -77,9 +77,9 @@ export default function ImportIntelligence({ country }: { country: string }) {
     <section className="intel">
       <div className="intelhead">
         <div>
-          <p>PAST · PRESENT · POSSIBLE FUTURE</p>
+          <p>Official records</p>
           <h2>What is {country} importing?</h2>
-          <span>Search any HS2, HS4 or HS6 product. Official records remain separate from projections and buyer claims.</span>
+          <span>Search an HS code or product. Official records stay separate from projections and buyer claims.</span>
         </div>
         <div>
           <label>
@@ -155,17 +155,20 @@ export default function ImportIntelligence({ country }: { country: string }) {
               <p>No African partner record was returned. This is a sourcing gap to investigate, not proof that supply is unavailable.</p>
             )}
           </div>
-          <div className="provenance">
-            <small>FREE INSTITUTIONAL SOURCES</small>
-            {data.sources
-              .filter((x) => x.url && !/times\s*fm|google\s*research/i.test(`${x.name} ${x.url}`))
-              .map((x) => (
-                <a href={x.url} target="_blank" rel="noreferrer" key={x.name}>
-                  <b>{x.name}</b>
-                  <span>{x.type} ↗</span>
-                </a>
-              ))}
-          </div>
+          <details className="report-details intel-sources">
+            <summary>Source links and provenance</summary>
+            <div className="provenance">
+              <small>FREE INSTITUTIONAL SOURCES</small>
+              {data.sources
+                .filter((x) => x.url && !/times\s*fm|google\s*research/i.test(`${x.name} ${x.url}`))
+                .map((x) => (
+                  <a href={x.url} target="_blank" rel="noreferrer" key={x.name}>
+                    <b>{x.name}</b>
+                    <span>{x.type} ↗</span>
+                  </a>
+                ))}
+            </div>
+          </details>
           <footer>
             {data.warnings
               .filter((x) => !/times\s*fm/i.test(x))

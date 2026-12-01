@@ -37,46 +37,59 @@
 .gdesk-empty{padding:20px 18px;font-size:11px;color:#6a756e}
 .gdesk-note{margin:0 5vw 48px;font-size:10px;line-height:1.55;color:#69736d}
 .gdesk-note b{display:block;color:#7c4e18;margin-bottom:6px}
-.intel{margin:28px 4vw 45px;border:1px solid var(--line);background:#faf9f4}
-.intelhead{padding:28px 28px 0;display:grid;grid-template-columns:1.2fr .8fr;gap:24px}
-.intelhead p{font-size:8px;letter-spacing:.16em;color:var(--green);font-weight:bold}
-.intelhead h2{font:28px Georgia;margin:8px 0}
-.intelhead span{font-size:11px;line-height:1.5;color:#617067}
-.intelhead>div:last-child{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
-.intelhead label{font-size:8px;text-transform:uppercase;letter-spacing:.08em}
-.intelhead button{height:40px;padding:0 14px;background:var(--forest);color:#fff;border:0;font-size:9px;cursor:pointer}
-.intelbody{padding:22px 28px 28px;display:grid;grid-template-columns:1.2fr .9fr .9fr;gap:18px}
-.intelstate{padding:22px 28px 28px;font-size:12px;color:#617067}
-.history small,.now small,.forecast small,.suppliers>small,.provenance small{font-size:8px;letter-spacing:.12em;font-weight:bold;color:var(--green)}
-.history h3{font:18px Georgia;margin:8px 0 12px}
-.history .bar{display:grid;grid-template-columns:48px 1fr 72px 92px;gap:8px;align-items:center;font-size:10px;margin:7px 0}
+.intel{margin:16px 0 32px;border:1px solid var(--line);background:#faf9f4}
+.intelhead{padding:16px 16px 0;display:grid;grid-template-columns:1fr;gap:16px}
+.intelhead p{font-size:14px;color:var(--green);font-weight:bold;margin:0}
+.intelhead h2{font:24px/1.25 Georgia;margin:8px 0}
+.intelhead span{font-size:16px;line-height:1.5;color:#617067}
+.intelhead>div:last-child{display:grid;grid-template-columns:1fr;gap:10px;align-items:end}
+.intelhead label{font-size:16px;color:#3d4a42}
+.intelhead input{min-height:48px;font-size:16px}
+.intelhead button{min-height:48px;padding:12px 14px;background:var(--forest);color:#fff;border:0;font-size:16px;cursor:pointer;width:100%}
+.intelbody{padding:16px;display:grid;grid-template-columns:1fr;gap:16px}
+.intelstate{padding:16px;font-size:16px;color:#617067}
+.history small,.now small,.forecast small,.suppliers>small,.provenance small{font-size:13px;font-weight:bold;color:var(--green)}
+.history h3{font:20px Georgia;margin:8px 0 12px}
+.history .bar{display:grid;grid-template-columns:64px 1fr;gap:6px 10px;align-items:center;font-size:14px;margin:10px 0}
 .history .bar i{font-style:normal;color:#6a756e}
-.history .bar span{height:8px;background:#e4e1d8}
+.history .bar span{height:10px;background:#e4e1d8;grid-column:2}
 .history .bar span b{display:block;height:100%;background:var(--green)}
-.now,.forecast{background:#f6f3ea;padding:16px 18px}
+.history .bar strong,.history .bar em{grid-column:1/-1;font-size:14px;font-style:normal}
+.now,.forecast{background:#f6f3ea;padding:16px}
 .now b,.forecast b{font:28px Georgia;display:block;margin:8px 0 6px}
-.now p,.forecast p{font-size:11px;line-height:1.5;color:#5d6b62;margin:0}
-.now i,.forecast h3{font-style:normal;font-size:12px;color:#6a756e}
-.forecast h3{font:16px Georgia;margin:0 0 8px;text-transform:capitalize;color:var(--ink)}
-.forecast .model{display:inline-block;margin:8px 0 0;font-size:8px;font-style:normal;letter-spacing:.1em;text-transform:uppercase;background:#dceade;color:#176643;padding:4px 7px}
+.now p,.forecast p{font-size:16px;line-height:1.5;color:#5d6b62;margin:0}
+.now i,.forecast h3{font-style:normal;font-size:16px;color:#6a756e}
+.forecast h3{font:18px Georgia;margin:0 0 8px;text-transform:capitalize;color:var(--ink)}
+.forecast .model{display:inline-block;margin:8px 0 0;font-size:13px;font-style:normal;background:#dceade;color:#176643;padding:6px 8px}
 .forecast .model.inhouse{background:#f4e5c6;color:#8a671f}
 .forecast>div{height:6px;background:#e4e1d8;margin-top:14px;position:relative}
 .forecast>div>span{display:block;height:100%;background:var(--green)}
-.forecast>div>i{position:absolute;right:0;top:8px;font-size:9px;font-style:normal;color:#6a756e}
-.provenance{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.forecast>div>i{position:absolute;right:0;top:10px;font-size:14px;font-style:normal;color:#6a756e}
+.provenance{grid-column:1/-1;display:grid;grid-template-columns:1fr;gap:8px}
 .provenance small{grid-column:1/-1}
-.provenance a{border:1px solid var(--line);padding:10px 12px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:4px;background:#fff}
-.provenance a span{font-size:9px;color:#6a756e}
-.intelbody footer{grid-column:1/-1;font-size:10px;line-height:1.55;color:#6a756e;display:flex;flex-wrap:wrap;gap:8px 14px}
-@media(max-width:1000px){
-.gdesk-hero{grid-template-columns:1fr}
-.gdesk-grid{grid-template-columns:1fr}
-.intelhead,.intelbody{grid-template-columns:1fr}
+.provenance a{border:1px solid var(--line);padding:14px;min-height:44px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:4px;background:#fff}
+.provenance a span{font-size:14px;color:#6a756e}
+.intelbody footer{grid-column:1/-1;font-size:14px;line-height:1.55;color:#6a756e;display:flex;flex-wrap:wrap;gap:8px 14px}
+.intel-sources{grid-column:1/-1}
+.gdesk-hero,.gdesk-grid{grid-template-columns:1fr}
+.gdesk-hero form{grid-template-columns:1fr}
+@media(min-width:900px){
+.gdesk-hero{grid-template-columns:1.15fr .85fr}
+.gdesk-hero form{grid-template-columns:1fr 1fr}
+.gdesk-grid{grid-template-columns:repeat(3,1fr)}
+.intel{margin:28px 4vw 45px}
+.intelhead{padding:28px 28px 0;grid-template-columns:1.2fr .8fr;gap:24px}
+.intelhead>div:last-child{grid-template-columns:1fr auto}
+.intelhead button{width:auto;min-height:44px}
+.intelbody{padding:22px 28px 28px;grid-template-columns:1.2fr .9fr .9fr;gap:18px}
+.history .bar{grid-template-columns:48px 1fr 72px 92px;font-size:12px}
+.history .bar span{grid-column:auto}
+.history .bar strong,.history .bar em{grid-column:auto}
+.provenance{grid-template-columns:repeat(3,1fr)}
 }
 @media(max-width:700px){
 .gdesk-hero{padding:28px 16px}
 .gdesk-hero h1{font-size:30px}
-.gdesk-hero form{grid-template-columns:1fr}
 .gdesk-grid{margin:0 16px 24px}
 .gdesk-note{margin:0 16px 40px}
 }

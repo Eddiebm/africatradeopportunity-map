@@ -51,38 +51,41 @@ function whenCopy(card: DeskCard): string {
 function BriefBlock({ card, home }: { card: DeskCard; home: string }) {
   return (
     <article className={`report-brief ${card.stance}`}>
-      <small>
-        HS {card.hsCode} · {statusLabel(card.status)} · {card.monthLabel}
-      </small>
       <h3>{card.headline}</h3>
       <p>{card.why}</p>
-      <p className="measured">
-        <b>Measured:</b> {card.measured}
-      </p>
-      <p className="watch">
-        <b>Watch:</b> {card.watch}
-      </p>
-      <p className="when-line">
-        <b>When:</b> {whenCopy(card)}
-      </p>
-      <ul className="sources">
-        {card.sources.map((source) => (
-          <li key={source.id}>
-            <a href={source.url} target="_blank" rel="noreferrer">
-              {source.name}
-            </a>
-            <span>
-              {source.publisher} · as of {source.asOf}
-              {source.coverage ? ` · ${source.coverage}` : ""}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <details className="report-details">
+        <summary>Details</summary>
+        <p className="watch">
+          <b>Watch:</b> {card.watch}
+        </p>
+        <p className="report-meta">
+          HS {card.hsCode} · {statusLabel(card.status)} · {card.monthLabel}
+        </p>
+        <p className="measured">
+          <b>Measured:</b> {card.measured}
+        </p>
+        <p className="when-line">
+          <b>When:</b> {whenCopy(card)}
+        </p>
+        <ul className="sources">
+          {card.sources.map((source) => (
+            <li key={source.id}>
+              <a href={source.url} target="_blank" rel="noreferrer">
+                {source.name}
+              </a>
+              <span>
+                {source.publisher} · as of {source.asOf}
+                {source.coverage ? ` · ${source.coverage}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </details>
       <a
         className="quiet-link"
         href={`/deal/new?product=${encodeURIComponent(card.product)}&hs=${card.hsCode}&origin=${encodeURIComponent(card.origin || card.countries[0] || home)}&destination=${encodeURIComponent(card.destination || home)}`}
       >
-        Already have a named counterparty? File a deal room (not escrow) →
+        Already have a named counterparty? File a deal room (not escrow)
       </a>
     </article>
   );
@@ -163,18 +166,14 @@ export default function CountryReport() {
 
   return (
     <main className="report">
-      <SiteHeader
-        subtitle={`${home} country report`}
-        hideCta
-      />
+      <SiteHeader subtitle={`${home} country report`} />
 
       <section className="report-hero">
         <div>
-          <p>COUNTRY REPORT · NOT A BUYER · NOT ESCROW</p>
-          <h1>{home}: what official print actually names</h1>
+          <h1>{home}</h1>
+          <p className="report-question">What can I sell, and what should I watch?</p>
           <span>
-            Import, export, when, pitfalls and newbie screens from sourced desks and Comtrade.
-            Empty harvest stays empty. Profits are your worksheet, not a promised margin.
+            Cited import and export screens. Empty harvest stays empty. Profit is numbers you type, not a promised margin.
           </span>
         </div>
         <form>
@@ -190,7 +189,7 @@ export default function CountryReport() {
             </select>
           </label>
           <label>
-            Calendar month (only used where a source named months)
+            This month
             <select value={month} onChange={(e) => setMonth(Number(e.target.value))}>
               {MONTH_NAMES.map((name, i) => (
                 <option value={i + 1} key={name}>
@@ -199,18 +198,24 @@ export default function CountryReport() {
               ))}
             </select>
           </label>
-          <aside>
-            <b>{filled}</b>
-            <small>cited screens</small>
-            <b>{seasonal.length}</b>
-            <small>month windows</small>
-            <b>{sourced ? "Yes" : "No"}</b>
-            <small>sourced buy/sell</small>
-          </aside>
+          <details className="report-details">
+            <summary>Desk counts</summary>
+            <p className="report-note">
+              Calendar month is used only where a source named months. It is not a harvest calendar we invented.
+            </p>
+            <aside>
+              <b>{filled}</b>
+              <small>cited screens</small>
+              <b>{seasonal.length}</b>
+              <small>month windows</small>
+              <b>{sourced ? "Yes" : "No"}</b>
+              <small>sourced buy/sell</small>
+            </aside>
+          </details>
         </form>
       </section>
 
-      <p className="report-honest">{CHECKOUT_STATUS} Planned digital price for {FIRST_SKU_HOME}: ${FIRST_SKU_PRICE_USD}. We do not hold trade funds.</p>
+      <p className="report-honest">{CHECKOUT_STATUS} Planned digital price for {FIRST_SKU_HOME}: ${FIRST_SKU_PRICE_USD}. We do not hold trade funds. Not a buyer. Not escrow.</p>
 
       {state ? <p className="report-state">{state}</p> : null}
 
@@ -226,25 +231,10 @@ export default function CountryReport() {
             </div>
           )}
 
-          <section className="report-section">
+          <section className="report-section" id="sell">
             <div className="report-kicker">
-              <p>01 · IMPORT</p>
-              <h2>What to bring into {home}</h2>
-            </div>
-            {buyCards.length ? (
-              buyCards.map((card) => <BriefBlock card={card} home={home} key={card.id} />)
-            ) : (
-              <EmptySection
-                title="No sourced import corridor"
-                body="Insufficient official print for a buy card on this home. Do not invent a supplier or a month."
-              />
-            )}
-          </section>
-
-          <section className="report-section">
-            <div className="report-kicker">
-              <p>02 · EXPORT</p>
-              <h2>What to send from {home}</h2>
+              <p>What can I sell?</p>
+              <h2>Send from {home}</h2>
             </div>
             {sellCards.length ? (
               sellCards.map((card) => <BriefBlock card={card} home={home} key={card.id} />)
@@ -256,10 +246,25 @@ export default function CountryReport() {
             )}
           </section>
 
-          <section className="report-section">
+          <section className="report-section" id="bring-in">
             <div className="report-kicker">
-              <p>03 · WHEN</p>
-              <h2>Seasonal claims we can defend</h2>
+              <p>What can I bring in?</p>
+              <h2>Import into {home}</h2>
+            </div>
+            {buyCards.length ? (
+              buyCards.map((card) => <BriefBlock card={card} home={home} key={card.id} />)
+            ) : (
+              <EmptySection
+                title="No sourced import corridor"
+                body="Insufficient official print for a buy card on this home. Do not invent a supplier or a month."
+              />
+            )}
+          </section>
+
+          <section className="report-section" id="watch">
+            <div className="report-kicker">
+              <p>What should I watch?</p>
+              <h2>Windows and documented problems</h2>
             </div>
             {seasonal.length ? (
               <ul className="when-list">
@@ -269,57 +274,63 @@ export default function CountryReport() {
                       {card.product} · {card.stance}
                     </b>
                     <span>{whenCopy(card)}</span>
-                    <small>
-                      {card.sources.map((s) => s.name).join("; ")}
-                    </small>
+                    <details className="report-details">
+                      <summary>Details</summary>
+                      <small>
+                        {card.sources.map((s) => s.name).join("; ")}
+                      </small>
+                    </details>
                   </li>
                 ))}
               </ul>
             ) : (
               <EmptySection
                 title="No official seasonal print"
-                body="This home has no sourced harvest calendar. Do not sell “import in March.” Run Comtrade monthly below — that is reported trade volume, not a farm calendar."
+                body="This home has no sourced harvest calendar. Do not sell “import in March.” Comtrade monthly, when a reporter published it, is reported trade volume — not a farm calendar. Missing months do not prove zero demand."
               />
             )}
-            <p className="report-note">
-              Comtrade monthly figures, when a reporter published them, are the honest substitute for “when.”
-              Missing months do not prove zero demand. They prove no official record.
-            </p>
+            {avoidCards.length ? (
+              avoidCards.map((card) => <BriefBlock card={card} home={home} key={card.id} />)
+            ) : (
+              <EmptySection
+                title="No extra no-go beyond the legal screens"
+                body="AfCFTA origin still requires papers on every home. That screen is in Before you send money."
+              />
+            )}
           </section>
 
-          <section className="report-section worksheet">
+          <section className="report-section worksheet" id="numbers">
             <div className="report-kicker">
-              <p>04 · PROFIT</p>
+              <p>What numbers did I type?</p>
               <h2>Your landed-cost worksheet — not a TradeSafe margin</h2>
             </div>
             <p className="report-note">
-              Fields start empty. We will not fill them with Comtrade unit values, lane screens, or an 18% guess.
-              Historical unit values belong in the Comtrade card below, labeled as such.
+              Fields start empty. Unknown stays unknown — not $0. We will not fill them with Comtrade unit values, lane screens, or an 18% guess.
             </p>
             <div className="worksheet-grid">
               <label>
                 Supplier cost ($)
-                <input type="number" min={0} value={buy} placeholder="Unknown" onChange={(e) => setBuy(e.target.value)} />
+                <input type="number" min={0} inputMode="decimal" value={buy} placeholder="Unknown" onChange={(e) => setBuy(e.target.value)} />
               </label>
               <label>
                 Expected buyer revenue ($)
-                <input type="number" min={0} value={sell} placeholder="Unknown" onChange={(e) => setSell(e.target.value)} />
+                <input type="number" min={0} inputMode="decimal" value={sell} placeholder="Unknown" onChange={(e) => setSell(e.target.value)} />
               </label>
               <label>
                 Freight ($)
-                <input type="number" min={0} value={freight} placeholder="Unknown" onChange={(e) => setFreight(e.target.value)} />
+                <input type="number" min={0} inputMode="decimal" value={freight} placeholder="Unknown" onChange={(e) => setFreight(e.target.value)} />
               </label>
               <label>
                 Duty, VAT, border ($)
-                <input type="number" min={0} value={border} placeholder="Unknown" onChange={(e) => setBorder(e.target.value)} />
+                <input type="number" min={0} inputMode="decimal" value={border} placeholder="Unknown" onChange={(e) => setBorder(e.target.value)} />
               </label>
               <label>
                 Loss / spoilage (%)
-                <input type="number" min={0} value={loss} placeholder="Unknown" onChange={(e) => setLoss(e.target.value)} />
+                <input type="number" min={0} inputMode="decimal" value={loss} placeholder="Unknown" onChange={(e) => setLoss(e.target.value)} />
               </label>
               <label>
                 Finance / FX ($)
-                <input type="number" min={0} value={finance} placeholder="Unknown" onChange={(e) => setFinance(e.target.value)} />
+                <input type="number" min={0} inputMode="decimal" value={finance} placeholder="Unknown" onChange={(e) => setFinance(e.target.value)} />
               </label>
             </div>
             <div className={`worksheet-result${worksheet.decision === "HOLD" ? " hold" : ""}`}>
@@ -339,33 +350,21 @@ export default function CountryReport() {
             </div>
           </section>
 
-          <section className="report-section">
+          <section className="report-section newbie" id="before-money">
             <div className="report-kicker">
-              <p>05 · PITFALLS</p>
-              <h2>Documented problems on this home</h2>
-            </div>
-            {avoidCards.length ? (
-              avoidCards.map((card) => <BriefBlock card={card} home={home} key={card.id} />)
-            ) : (
-              <EmptySection
-                title="No extra no-go beyond the legal screens"
-                body="AfCFTA origin still requires papers on every home. That screen is in Newbie."
-              />
-            )}
-          </section>
-
-          <section className="report-section newbie">
-            <div className="report-kicker">
-              <p>06 · NEWBIE</p>
-              <h2>What to know before you send money</h2>
+              <p>Before I send money</p>
+              <h2>What to know on this home</h2>
             </div>
             {deskComplete ? (
               <article className="report-brief avoid">
                 <h3>{deskComplete.headline}</h3>
                 <p>{deskComplete.why}</p>
-                <p className="measured">
-                  <b>Measured:</b> {deskComplete.measured}
-                </p>
+                <details className="report-details">
+                  <summary>Details</summary>
+                  <p className="measured">
+                    <b>Measured:</b> {deskComplete.measured}
+                  </p>
+                </details>
               </article>
             ) : null}
             <ul className="newbie-list">
@@ -377,21 +376,29 @@ export default function CountryReport() {
               <li>Comtrade undercounts informal food trade. OECD/SWAC says so where cited. Missing official tonnes are not proof the corridor is empty.</li>
             </ul>
             {boards.length ? (
-              <div className="boards">
-                <p>Public boards this app does not scrape</p>
-                {boards.map((board) => (
-                  <a href={board.url} target="_blank" rel="noreferrer" key={board.id}>
-                    <b>{board.name}</b>
-                    <span>
-                      {board.publisher} · {board.whatYouFind}
-                    </span>
-                  </a>
-                ))}
-              </div>
+              <details className="report-details">
+                <summary>Public boards (Comtrade, MacMap, and others this app does not scrape)</summary>
+                <div className="boards">
+                  <p>Public boards this app does not scrape</p>
+                  {boards.map((board) => (
+                    <a href={board.url} target="_blank" rel="noreferrer" key={board.id}>
+                      <b>{board.name}</b>
+                      <span>
+                        {board.publisher} · {board.whatYouFind}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </details>
             ) : null}
           </section>
 
-          <ImportIntelligence country={home} />
+          <section className="report-section" id="records">
+            <details className="report-details intel-fold">
+              <summary>Look up official import records (HS codes and Comtrade)</summary>
+              <ImportIntelligence country={home} />
+            </details>
+          </section>
         </>
       ) : null}
 

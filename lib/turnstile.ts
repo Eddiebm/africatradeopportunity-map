@@ -1,7 +1,9 @@
 import { env } from "cloudflare:workers";
 import type { TurnstileAction } from "./turnstile-actions";
+import { turnstileHostnameOk } from "./turnstile-host";
 
 export type { TurnstileAction } from "./turnstile-actions";
+export { turnstileHostnameOk } from "./turnstile-host";
 
 export type TurnstileResult = { success: boolean; reason: string };
 
@@ -62,6 +64,7 @@ export async function verifyTurnstile(
     }
   }
 
+  void remoteIp;
   const secret = secretKey();
   if (!secret) {
     return {
@@ -82,7 +85,8 @@ export async function verifyTurnstile(
       body: new URLSearchParams({
         secret,
         response: token,
-        ...(remoteIp && remoteIp !== "unknown" ? { remoteip: remoteIp } : {}),
+        // Do not send remoteip. A mismatched client IP (mobile CGNAT, in-app
+        // browsers, Cursor's hosted browser) makes siteverify reject a valid token.
       }),
     });
     if (!res.ok) {
@@ -97,7 +101,8 @@ export async function verifyTurnstile(
     const hostname = String(data.hostname ?? "").trim().toLowerCase();
     const action = String(data.action ?? "").trim();
     const actionOk = !action || action === expectedAction;
-    if (data.success !== true || !actionOk || !hosts.has(hostname)) {
+    const hostOk = turnstileHostnameOk(hostname, hosts);
+    if (data.success !== true || !actionOk || !hostOk) {
       const codes = data["error-codes"]?.join(", ") || `action=${action || "empty"} hostname=${hostname || "empty"}`;
       return { success: false, reason: `Turnstile siteverify rejected the token (${codes}).` };
     }
@@ -108,6 +113,10 @@ export async function verifyTurnstile(
       reason: `Turnstile siteverify request errored: ${err instanceof Error ? err.message : String(err)}`,
     };
   }
+}
+
+export function turnstileConfigured(): boolean {
+  return Boolean(secretKey());
 }
 
 export function turnstileEnforced(): boolean {

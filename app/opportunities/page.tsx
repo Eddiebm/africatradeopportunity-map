@@ -115,7 +115,7 @@ export default function Opportunities() {
 
   return (
     <main className="finder">
-      <SiteHeader subtitle="Sourced notes" ctaHref={`/report?home=${encodeURIComponent(home)}`} ctaLabel={`Get ${home} report`} />
+      <SiteHeader subtitle="Sourced notes" extra={[{ href: `/report?home=${encodeURIComponent(home)}`, label: `${home} report` }]} />
 
       <section className="finderhead">
         <div>

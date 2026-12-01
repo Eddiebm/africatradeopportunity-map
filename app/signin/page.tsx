@@ -18,7 +18,11 @@ export default function SignInPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const turnstileToken = tokenFromTurnstile(turnstile.current, form);
+    let turnstileToken = tokenFromTurnstile(turnstile.current, form);
+    if (!turnstileToken) {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      turnstileToken = tokenFromTurnstile(turnstile.current, form);
+    }
     if (!turnstileToken) {
       setState("Complete the verification checkbox first.");
       return;
@@ -43,22 +47,25 @@ export default function SignInPage() {
   return (
     <main className="portal">
       <SiteHeader subtitle="Account" />
-      <section className="portalhead">
+      <section className="portalhead authhead">
         <div>
           <p>ACCOUNT</p>
-          <h1>{mode === "signin" ? "Sign in for deal rooms" : "Create an account"}</h1>
+          <h1>{mode === "signin" ? "Sign in" : "Create an account"}</h1>
+          <p className="authlead">
+            Reports are free to read. Sign in only if you need a deal desk.
+            We do not send a verification email yet.
+          </p>
         </div>
-        <aside>Country reports do not require an account. Deal rooms do. We do not send a verification email yet — if nothing arrives, that is expected. Verification is evidence review, not a guarantee of performance.</aside>
       </section>
       <form className="dealform authform" onSubmit={submit}>
         {mode === "signup" ? (
           <>
-            <label>Full name<input name="displayName" required placeholder="Ama Mensah" /></label>
-            <label>Country<input name="country" required placeholder="Ghana" /></label>
+            <label>Full name<input name="displayName" required placeholder="Ama Mensah" autoComplete="name" /></label>
+            <label>Country<input name="country" required placeholder="Ghana" autoComplete="country-name" /></label>
           </>
         ) : null}
-        <label>Work email<input name="email" type="email" required placeholder="you@company.com" /></label>
-        <label>Password<input name="password" type="password" required minLength={8} /></label>
+        <label>Work email<input name="email" type="email" required placeholder="you@company.com" autoComplete="username" /></label>
+        <label>Password<input name="password" type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} /></label>
         {mode === "signup" ? (
           <label className="terms">
             <input name="terms" type="checkbox" required />
