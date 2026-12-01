@@ -1,161 +1,43 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { africaCountryPaths } from "./africa-map-data";
+import { useState } from "react";
 import SiteHeader from "./components/SiteHeader";
 import { africaCountries } from "../lib/africa-countries";
-import {
-  FIRST_SKU_HOME,
-  FIRST_SKU_PRICE_USD,
-  POSITIONING,
-  hasSourcedFlows,
-} from "../lib/reports/sku";
-
-function homeFromCode(code: string): string {
-  return africaCountries.find(([, iso]) => iso === code)?.[0] || FIRST_SKU_HOME;
-}
-
-function codeFromHome(home: string): string {
-  return africaCountries.find(([name]) => name === home)?.[1] || "GH";
-}
-
-const ISLAND_PINS: Array<{ name: string; iso: string; x: number; y: number }> = [
-  { name: "Cabo Verde", iso: "CV", x: 8, y: 30 },
-  { name: "Comoros", iso: "KM", x: 84, y: 67 },
-  { name: "Mauritius", iso: "MU", x: 94, y: 73 },
-  { name: "São Tomé & Príncipe", iso: "ST", x: 39, y: 54 },
-  { name: "Seychelles", iso: "SC", x: 91, y: 59 },
-];
+import { FIRST_SKU_HOME, hasSourcedFlows } from "../lib/reports/sku";
 
 export default function Home() {
   const [home, setHome] = useState(FIRST_SKU_HOME);
-  const [q, setQ] = useState("");
-  const code = codeFromHome(home);
-  const visible = useMemo(
-    () =>
-      africaCountries.filter(([name]) => name.toLowerCase().includes(q.toLowerCase())),
-    [q],
-  );
   const reportHref = `/report?home=${encodeURIComponent(home)}`;
-  const sourced = hasSourcedFlows(home);
 
   return (
-    <main className="sell-home">
+    <main className="simple-home">
       <SiteHeader />
-
-      <section className="sell-hero">
-        <p>COUNTRY REPORTS FOR AFRICAN TRADERS</p>
-        <h1>Cited import and export screens for one country — before you send money.</h1>
-        <aside>
-          <span>{POSITIONING}</span>
-          <p className="honesty">
-            Research reports, not escrow, not KYC, not live counterparties. Payment for goods stays at your bank.
-          </p>
-          <a className="sell-cta" href={reportHref}>
-            Get the {home} report
-          </a>
-          <small>
-            Checkout is not live. Opening the report is the product. Planned PDF price for {FIRST_SKU_HOME}: ${FIRST_SKU_PRICE_USD}.
-          </small>
-        </aside>
-      </section>
-
-      <section className="sell-sections">
-        <div>
-          <p>WHAT YOU GET</p>
-          <h2>Three questions. Empty stays empty.</h2>
-        </div>
-        <ol>
-          <li>
-            <b>What can I sell?</b>
-            <span>Sourced export corridors only. No invented offtakers.</span>
-          </li>
-          <li>
-            <b>What should I watch?</b>
-            <span>Named windows, tariffs, papers, and documented no-gos — or “no official seasonal print.”</span>
-          </li>
-          <li>
-            <b>What numbers did I type?</b>
-            <span>A blank landed-cost worksheet. Unknown stays unknown, never a promised margin.</span>
-          </li>
-        </ol>
-      </section>
-
-      <section className="desk sell-picker">
-        <nav>
-          <label>
-            ⌕ <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a country…" />
-          </label>
-          <small>
-            COUNTRIES <b>{visible.length}</b>
-          </small>
-          <div className="list">
-            {visible.map(([name, iso]) => (
-              <button
-                className={iso === code ? "pick" : ""}
-                onClick={() => setHome(name)}
-                key={iso}
-                type="button"
-              >
-                <i>{iso}</i>
-                <span>{name}</span>
-                <b>{hasSourcedFlows(name) ? "Sourced" : "Legal"}</b>
-              </button>
+      <section className="simple-hero">
+        <h1>One country. What you can sell, and what to watch.</h1>
+        <p>
+          Sourced corridors only. If we do not have an official print, the page stays empty.
+          This is a research report, not escrow and not a buyer.
+        </p>
+        <label>
+          Country
+          <select value={home} onChange={(e) => setHome(e.target.value)}>
+            {africaCountries.map(([name]) => (
+              <option value={name} key={name}>
+                {name}
+                {hasSourcedFlows(name) ? "" : " (legal screens only)"}
+              </option>
             ))}
-          </div>
-        </nav>
-        <div className="map">
-          <div className="scale">NATURAL EARTH · COUNTRY BOUNDARIES</div>
-          <svg className="africa" viewBox="0 0 100 100" role="img" aria-label="Map of Africa">
-            {africaCountryPaths.map((country) => (
-              <path
-                key={country.code}
-                d={country.path}
-                className={`country ${country.code === code ? "selected" : ""}`}
-                onClick={() => setHome(homeFromCode(country.code))}
-              >
-                <title>{country.name}</title>
-              </path>
-            ))}
-          </svg>
-          {ISLAND_PINS.map((pin) => (
-            <button
-              aria-label={pin.name}
-              title={pin.name}
-              onClick={() => setHome(pin.name)}
-              className={`pin island ${pin.iso === code ? "sel" : ""}`}
-              style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
-              key={pin.iso}
-              type="button"
-            >
-              <span>{pin.iso}</span>
-            </button>
-          ))}
-          <p>Select a country, then open its report. We do not invent harvest months for the rest of the map.</p>
-        </div>
-        <article className="brief">
-          <div className="ct">
-            <i>{code}</i>
-            <span>
-              <small>COUNTRY REPORT</small>
-              <h2>{home}</h2>
-            </span>
-          </div>
-          <p className="picker-status">
-            {sourced
-              ? "This home has sourced buy or sell corridors from OECD/SWAC, IFPRI, or an official HS print."
-              : "Legal screens and Comtrade lookup only. No sourced perishable corridor. Empty harvest is the report."}
-          </p>
-          <a className="sell-cta" href={reportHref}>
-            Open {home} report
-          </a>
-        </article>
+          </select>
+        </label>
+        <a className="sell-cta" href={reportHref}>
+          Open {home} report
+        </a>
       </section>
-
       <footer>
         <b>TradeSafe Africa</b>
         <span>
-          Research reports. Not a verified buyer, not escrow, not a shipment. <a href="/terms">Terms</a> · <a href="/signin">Sign in</a>
+          We do not hold trade funds. Payment for goods stays at your bank.{" "}
+          <a href="/terms">Terms</a>
         </span>
       </footer>
     </main>
