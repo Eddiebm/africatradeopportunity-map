@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { africaCountries } from "../../lib/africa-countries";
 import { boardsFor } from "../../lib/opportunities/boards";
-import type { CountryDesk, DeskCard } from "../../lib/intelligence/desk";
+import { sourcedProducts, type CountryDesk, type DeskCard } from "../../lib/intelligence/desk";
 import { type ClaimStatus } from "../../lib/intelligence/types";
 import {
   estimateWorksheetEconomics,
@@ -23,13 +23,13 @@ function parseWant(value: string | null): Want | null {
   return null;
 }
 
-function wantHeading(want: Want | null): string {
+function wantHeading(want: Want | null, product: string): string {
   if (!want) return "Find suppliers, or be one";
   switch (want) {
     case "buy":
-      return "I want to find suppliers";
+      return product ? `I want to find suppliers for ${product}` : "I want to find suppliers";
     case "sell":
-      return "I am a supplier";
+      return product ? `I am a supplier of ${product}` : "I am a supplier";
     default: {
       const _never: never = want;
       return _never;
@@ -63,16 +63,20 @@ function cardsFor(want: Want, buyCards: DeskCard[], sellCards: DeskCard[]): Desk
   }
 }
 
-function emptyCopy(want: Want, home: string): { title: string; body: string } {
+function emptyCopy(want: Want, home: string, product: string): { title: string; body: string } {
   switch (want) {
     case "buy":
       return {
-        title: `No sourced supplier origins for ${home}`,
+        title: product
+          ? `No sourced suppliers of ${product} into ${home}`
+          : `No sourced supplier origins for ${home}`,
         body: "We will not invent a supplier. Empty is the report.",
       };
     case "sell":
       return {
-        title: `No sourced offtake for ${home}`,
+        title: product
+          ? `No sourced offtake for ${product} from ${home}`
+          : `No sourced offtake for ${home}`,
         body: "We will not invent a buyer. Empty is the report.",
       };
     default: {
@@ -218,6 +222,7 @@ export default function CountryReport() {
   const month = new Date().getUTCMonth() + 1;
   const [home, setHome] = useState(FIRST_SKU_HOME);
   const [want, setWant] = useState<Want | null>(null);
+  const [product, setProduct] = useState("");
   const [desk, setDesk] = useState<CountryDesk | null>(null);
   const [state, setState] = useState("Loading…");
   const [ready, setReady] = useState(false);
@@ -233,6 +238,8 @@ export default function CountryReport() {
     const wantedHome = params.get("home");
     if (wantedHome && HOMES.includes(wantedHome)) setHome(wantedHome);
     setWant(parseWant(params.get("want")));
+    const wantedProduct = params.get("product");
+    if (wantedProduct) setProduct(wantedProduct);
     setReady(true);
   }, []);
 
@@ -242,8 +249,10 @@ export default function CountryReport() {
     next.searchParams.set("home", home);
     if (want) next.searchParams.set("want", want);
     else next.searchParams.delete("want");
+    if (product) next.searchParams.set("product", product);
+    else next.searchParams.delete("product");
     window.history.replaceState(null, "", next);
-  }, [ready, home, want]);
+  }, [ready, home, want, product]);
 
   useEffect(() => {
     if (!ready) return;
@@ -267,8 +276,11 @@ export default function CountryReport() {
   const avoidCards = (desk?.avoid || []).filter((card) => card.id !== "desk-complete");
   const deskComplete = (desk?.avoid || []).find((card) => card.id === "desk-complete");
   const boards = boardsFor(home);
-  const cards = want ? cardsFor(want, buyCards, sellCards) : [];
-  const empty = want ? emptyCopy(want, home) : null;
+  const products = sourcedProducts(home);
+  const productOptions = product && !products.includes(product) ? [product, ...products] : products;
+  const stanceCards = want ? cardsFor(want, buyCards, sellCards) : [];
+  const cards = product ? stanceCards.filter((card) => card.product === product) : stanceCards;
+  const empty = want ? emptyCopy(want, home, product) : null;
   const worksheet = useMemo(
     () =>
       estimateWorksheetEconomics({
@@ -288,15 +300,26 @@ export default function CountryReport() {
 
   return (
     <main className="report">
-      <SiteHeader subtitle={wantHeading(want)} />
+      <SiteHeader subtitle={wantHeading(want, product)} />
 
       <section className="report-hero">
-        <h1>{wantHeading(want)}</h1>
+        <h1>{wantHeading(want, product)}</h1>
         <form>
           <label>
             Country
             <select value={home} onChange={(e) => setHome(e.target.value)}>
               {HOMES.map((name) => (
+                <option value={name} key={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Product
+            <select value={product} onChange={(e) => setProduct(e.target.value)}>
+              <option value="">All sourced products</option>
+              {productOptions.map((name) => (
                 <option value={name} key={name}>
                   {name}
                 </option>

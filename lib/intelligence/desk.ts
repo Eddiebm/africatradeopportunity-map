@@ -21,6 +21,19 @@ export type CountryDesk = {
 
 export type GhanaDesk = CountryDesk;
 
+export function sourcedProducts(home: string): string[] {
+  const briefs = DESK_BRIEFS[home] || [];
+  const names: string[] = [];
+  const seen = new Set<string>();
+  for (const brief of briefs) {
+    if (brief.stance !== "buy" && brief.stance !== "sell") continue;
+    if (seen.has(brief.product)) continue;
+    seen.add(brief.product);
+    names.push(brief.product);
+  }
+  return names;
+}
+
 function asCard(brief: DeskBrief, month: number): DeskCard {
   return {
     ...brief,
