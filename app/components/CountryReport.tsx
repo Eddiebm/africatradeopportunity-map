@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { africaCountries } from "../../lib/africa-countries";
 import { boardsFor } from "../../lib/opportunities/boards";
-import { sourcedProducts, type CountryDesk, type DeskCard } from "../../lib/intelligence/desk";
+import {
+  cardMatchesCommodity,
+  commodityDisplayName,
+  commodityOptions,
+  resolveCommodityValue,
+} from "../../lib/commodities";
+import { type CountryDesk, type DeskCard } from "../../lib/intelligence/desk";
 import { type ClaimStatus } from "../../lib/intelligence/types";
 import {
   estimateWorksheetEconomics,
@@ -24,12 +30,13 @@ function parseWant(value: string | null): Want | null {
 }
 
 function wantHeading(want: Want | null, product: string): string {
+  const display = product ? commodityDisplayName(product) : "";
   if (!want) return "Find suppliers, or be one";
   switch (want) {
     case "buy":
-      return product ? `I want to find suppliers for ${product}` : "I want to find suppliers";
+      return display ? `I want to find suppliers for ${display}` : "I want to find suppliers";
     case "sell":
-      return product ? `I am a supplier of ${product}` : "I am a supplier";
+      return display ? `I am a supplier of ${display}` : "I am a supplier";
     default: {
       const _never: never = want;
       return _never;
@@ -64,18 +71,19 @@ function cardsFor(want: Want, buyCards: DeskCard[], sellCards: DeskCard[]): Desk
 }
 
 function emptyCopy(want: Want, home: string, product: string): { title: string; body: string } {
+  const display = product ? commodityDisplayName(product) : "";
   switch (want) {
     case "buy":
       return {
-        title: product
-          ? `No sourced suppliers of ${product} into ${home}`
+        title: display
+          ? `No sourced suppliers of ${display} into ${home}`
           : `No sourced supplier origins for ${home}`,
         body: "We will not invent a supplier. Empty is the report.",
       };
     case "sell":
       return {
-        title: product
-          ? `No sourced offtake for ${product} from ${home}`
+        title: display
+          ? `No sourced offtake for ${display} from ${home}`
           : `No sourced offtake for ${home}`,
         body: "We will not invent a buyer. Empty is the report.",
       };
@@ -276,10 +284,12 @@ export default function CountryReport() {
   const avoidCards = (desk?.avoid || []).filter((card) => card.id !== "desk-complete");
   const deskComplete = (desk?.avoid || []).find((card) => card.id === "desk-complete");
   const boards = boardsFor(home);
-  const products = sourcedProducts(home);
-  const productOptions = product && !products.includes(product) ? [product, ...products] : products;
+  const options = commodityOptions(home);
+  const selected = resolveCommodityValue(home, product);
+  const sourced = options.filter((row) => row.group === "sourced");
+  const rest = options.filter((row) => row.group === "all");
   const stanceCards = want ? cardsFor(want, buyCards, sellCards) : [];
-  const cards = product ? stanceCards.filter((card) => card.product === product) : stanceCards;
+  const cards = product ? stanceCards.filter((card) => cardMatchesCommodity(card, product)) : stanceCards;
   const empty = want ? emptyCopy(want, home, product) : null;
   const worksheet = useMemo(
     () =>
@@ -316,14 +326,28 @@ export default function CountryReport() {
             </select>
           </label>
           <label>
-            Product
-            <select value={product} onChange={(e) => setProduct(e.target.value)}>
+            Commodity
+            <select value={selected} onChange={(e) => setProduct(e.target.value)}>
               <option value="">All sourced products</option>
-              {productOptions.map((name) => (
-                <option value={name} key={name}>
-                  {name}
-                </option>
-              ))}
+              {selected && !options.some((row) => row.value === selected) ? (
+                <option value={selected}>{selected}</option>
+              ) : null}
+              {sourced.length ? (
+                <optgroup label="Sourced on this country">
+                  {sourced.map((row) => (
+                    <option value={row.value} key={`sourced-${row.value}`}>
+                      {row.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              <optgroup label="All commodities">
+                {rest.map((row) => (
+                  <option value={row.value} key={`all-${row.value}`}>
+                    {row.label}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </label>
           <div className="intent-tabs">

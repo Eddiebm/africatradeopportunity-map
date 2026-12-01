@@ -21,17 +21,21 @@ export type CountryDesk = {
 
 export type GhanaDesk = CountryDesk;
 
-export function sourcedProducts(home: string): string[] {
+export function sourcedCommodities(home: string): Array<{ product: string; hsCode: string }> {
   const briefs = DESK_BRIEFS[home] || [];
-  const names: string[] = [];
+  const rows: Array<{ product: string; hsCode: string }> = [];
   const seen = new Set<string>();
   for (const brief of briefs) {
     if (brief.stance !== "buy" && brief.stance !== "sell") continue;
     if (seen.has(brief.product)) continue;
     seen.add(brief.product);
-    names.push(brief.product);
+    rows.push({ product: brief.product, hsCode: brief.hsCode });
   }
-  return names;
+  return rows;
+}
+
+export function sourcedProducts(home: string): string[] {
+  return sourcedCommodities(home).map((row) => row.product);
 }
 
 function asCard(brief: DeskBrief, month: number): DeskCard {
