@@ -187,6 +187,60 @@ export function sourcedCostOffers(cards: readonly Pick<
   return offers;
 }
 
+/** CET/VAT schedule for an HS + destination even when no corridor card exists. Amounts stay blank. */
+export function scheduleOffersForSelection(hsCode: string, destination: string): SourcedCostOffer[] {
+  const offers: SourcedCostOffer[] = [];
+  const seen = new Set<string>();
+  const digits = hsCode.replace(/\D/g, "").slice(0, 6);
+  if (digits.length >= 2 && isEcowas(destination)) {
+    const cet = cetDuty(digits);
+    pushOffer(offers, seen, {
+      id: `cet:${cet.hsCode}:${cet.dutyPct}`,
+      line: "border",
+      title: costOfferTitle("border"),
+      display: `${cet.dutyPct}% ECOWAS CET (${cet.band}) for HS ${cet.hsCode}. Schedule, not this week's booth.`,
+      amountMinor: null,
+      ratePct: cet.dutyPct,
+      unit: "percent",
+      sourceName: CET_SOURCE.name,
+      sourceUrl: CET_SOURCE.url,
+      asOf: CET_SOURCE.asOf,
+      status: "official_print",
+      knowledge: "confirmed",
+    });
+  }
+  if (destination) {
+    const vat = knownDestinationVat(destination);
+    if (vat) {
+      pushOffer(offers, seen, {
+        id: `vat:${destination}:${vat.pct}`,
+        line: "border",
+        title: costOfferTitle("border"),
+        display: `${vat.label} Schedule, not a filled dollar line.`,
+        amountMinor: null,
+        ratePct: vat.pct,
+        unit: "percent",
+        sourceName: vat.label,
+        sourceUrl: vat.url,
+        asOf: "2024-01-01",
+        status: "official_print",
+        knowledge: "confirmed",
+      });
+    }
+  }
+  return offers;
+}
+
+export function costOffersForSelection(
+  cards: readonly Pick<DeskBrief, "id" | "hsCode" | "origin" | "destination" | "status" | "measured" | "sources">[],
+  hsCode: string,
+  destination: string,
+): SourcedCostOffer[] {
+  const fromCards = sourcedCostOffers(cards);
+  if (fromCards.length) return fromCards;
+  return scheduleOffersForSelection(hsCode, destination);
+}
+
 /**
  * Historical Comtrade unit value as knowledge — never a buy dollar.
  * Do not feed amountMinor. Do not label this as a supplier quote.
@@ -259,4 +313,18 @@ export function costHoldCopy(input: {
     ? ` Unknown for arithmetic: ${input.unknownTitles.join(", ")}.`
     : "";
   return `HOLD. ${known}${unknown} We will not invent a profit from mixed unknown lines. Not $0.`;
+}
+
+export function scenarioHoldCopy(input: {
+  currency: string;
+  unknownTitles: string[];
+  decision: "HOLD" | "SCENARIO";
+}): string {
+  if (input.decision === "SCENARIO") {
+    return "Scenario arithmetic on your figures — not a quote, not TradeSafe profit.";
+  }
+  const unknown = input.unknownTitles.length
+    ? ` Unknown: ${input.unknownTitles.join(", ")}.`
+    : "";
+  return `HOLD. This is a scenario in ${input.currency}, not a quote.${unknown} Unknown stays unknown, not $0.`;
 }

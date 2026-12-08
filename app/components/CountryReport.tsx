@@ -9,8 +9,11 @@ import {
   resolveCommodityValue,
   sourcedCommoditySelected,
 } from "../../lib/commodities";
-import { sourcedCostOffers } from "../../lib/intelligence/cost-offers";
+import { costOffersForSelection } from "../../lib/intelligence/cost-offers";
+import { selectionCoverage } from "../../lib/intelligence/coverage";
 import { type CountryDesk, type DeskCard } from "../../lib/intelligence/desk";
+import { localCurrencyForCountry } from "../../lib/money";
+import { resolveHs } from "../../lib/prices/catalog";
 import {
   africanOriginsOnCard,
   groupAfricanOrigins,
@@ -36,10 +39,10 @@ import {
   streamPredictionHeading,
   streamSeasonLead,
   streamSwitchLabel,
-  streamWorksheetLabels,
   wantFromStream,
   type TradeStream,
 } from "../../lib/trade-streams";
+import CoverageReport from "./CoverageReport";
 import ImportIntelligence from "./ImportIntelligence";
 import OurPrediction from "./OurPrediction";
 import SiteHeader from "./SiteHeader";
@@ -278,9 +281,17 @@ export default function CountryReport(props: { stream: TradeStream }) {
   const empty = streamEmptyCopy(stream, home, product);
   const markets = collectPhysicalPlaces(cards, want);
   const marketEmpty = streamEmptyMarketCopy(stream, home, product);
-  const labels = streamWorksheetLabels(stream);
   const heading = streamHeading(stream, home, product);
-  const costOffers = useMemo(() => sourcedCostOffers(cards), [cards]);
+  const currency = localCurrencyForCountry(home) || "local";
+  const hs = resolveHs(product);
+  const costOffers = useMemo(() => costOffersForSelection(cards, hs, home), [cards, hs, home]);
+  const coverage = selectionCoverage({
+    home,
+    product,
+    originCount: stream === "import" ? originGroups.length : cards.length,
+    cards,
+    offers: costOffers,
+  });
 
   return (
     <main className="report">
@@ -379,27 +390,18 @@ export default function CountryReport(props: { stream: TradeStream }) {
         />
       ) : null}
 
-      {desk && cards.length ? (
-        <CostStack
-          id="numbers"
-          className="report-section worksheet"
-          kicker={streamCostsKicker(stream)}
-          heading="Here are the potential costs and potential profits"
-          offers={costOffers}
-          labels={labels}
-        />
-      ) : desk ? (
-        <section className="report-section worksheet" id="numbers">
-          <div className="report-kicker">
-            <h2>{streamCostsKicker(stream)}</h2>
-          </div>
-          <div className="report-empty">
-            <b>No sourced corridor — we will not invent costs or profit</b>
-            <span>
-              Empty is the report. We do not have buy, freight, or a duty dollar for this selection.
-            </span>
-          </div>
-        </section>
+      {desk ? (
+        <>
+          <CoverageReport report={coverage} />
+          <CostStack
+            id="numbers"
+            className="report-section worksheet"
+            kicker={streamCostsKicker(stream)}
+            heading="Scenario calculator — not a quote"
+            offers={costOffers}
+            currency={currency}
+          />
+        </>
       ) : null}
 
       {desk ? (

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  costOffersForSelection,
   costStackLines,
   recordedCustomsAverageOffer,
   RECORDED_UV_DISCLAIMER,
@@ -67,6 +68,9 @@ test("Ghana rice unsourced path has no corridor and no invented cost offers", ()
   assert.equal(offers.length, 0);
   assert.deepEqual(unsourcedMoneyLines(offers), [...WORKSHEET_LINES]);
   assert.ok(costStackLines(offers).every((line) => line.kind === "hole"));
+  const scheduled = costOffersForSelection(rice, "1006", "Ghana");
+  assert.ok(scheduled.every((offer) => offer.amountMinor == null));
+  assert.ok(scheduled.some((offer) => offer.ratePct === 10 && offer.display.includes("ECOWAS CET")));
 });
 
 test("empty cards do not invent a $0 landed offer", () => {

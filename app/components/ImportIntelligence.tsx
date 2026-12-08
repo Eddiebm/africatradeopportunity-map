@@ -31,6 +31,8 @@ type Intel = {
   country: string;
   hs: string;
   product: string;
+  recordStatus?: "live" | "last-good";
+  asOf?: string;
   annual: Array<{ period: string; value: number; status: string }>;
   current: { year: number; monthsReported: number; value: number; annualizedValue: number; status: string };
   outlook: Outlook;
@@ -112,7 +114,7 @@ export default function ImportIntelligence({ country }: { country: string }) {
       {data && model ? (
         <div className="intelbody">
           <div className="history">
-            <small>REPORTED IMPORT HISTORY</small>
+            <small>REPORTED IMPORT HISTORY{data.recordStatus === "last-good" ? ` · LAST-GOOD AS OF ${data.asOf}` : data.asOf ? ` · AS OF ${data.asOf}` : ""}</small>
             <h3>{data.product}</h3>
             {data.annual.map((x) => {
               const max = Math.max(...data.annual.map((a) => a.value), 1);

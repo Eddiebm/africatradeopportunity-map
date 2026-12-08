@@ -260,8 +260,8 @@ export default function Opportunities() {
           {pack.referenceLanes.length > 0 && (
             <section className="finder-layer">
               <div className="layerhead">
-                <p>LAYER 3 · REFERENCE LANES</p>
-                <h2>Screening prices — not offers</h2>
+                <p>LAYER 3 · NAMED CORRIDORS</p>
+                <h2>Corridor names only — no prices on this list</h2>
               </div>
               {pack.referenceLanes.map((lane) => (
                 <article key={lane.hsCode + lane.origin + lane.destination}>

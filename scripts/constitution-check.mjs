@@ -135,6 +135,22 @@ record(
   "Tomato Burkina→Ghana seed buy 11200 / sell 17600 / loss 12% yields $2,106 profit. assembleLane sets allowFallbackGoods: true.",
 );
 
+const comtradeClient = existsSync(join(ROOT, "lib/comtrade/client.ts")) ? read("lib/comtrade/client.ts") : "";
+const intelRoute = existsSync(join(ROOT, "app/api/import-intelligence/route.ts"))
+  ? read("app/api/import-intelligence/route.ts")
+  : "";
+record(
+  "ATLAS-HONEST-004",
+  "E5 — Comtrade public preview is one period, no aggregateBy, host-allowlisted",
+  "block",
+  /previewAnnualUrl/.test(comtradeClient) &&
+    !/aggregateBy=/.test(comtradeClient) &&
+    !/aggregateBy=/.test(intelRoute) &&
+    !/partnerCode=all/.test(comtradeClient) &&
+    !/annualYears\.join\(","\)/.test(intelRoute),
+  "import-intelligence called preview with aggregateBy=6 and comma-joined years. Public preview returns 400, then 502.",
+);
+
 const timesfmEnv = existsSync(join(ROOT, "lib/forecast/env.ts")) ? read("lib/forecast/env.ts") : "";
 record(
   "ATLAS-FIN-001",

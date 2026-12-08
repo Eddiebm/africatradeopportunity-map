@@ -75,3 +75,66 @@ export function moneyMajorLabel(amount: number | null, currency = "USD"): string
   if (amount == null) return "Unknown";
   return `${currency} ${amount.toLocaleString()}`;
 }
+
+/** ISO 4217 labels only — not an FX rate and not a bank quote. */
+const LOCAL_CURRENCY_BY_COUNTRY: Record<string, string> = {
+  Algeria: "DZD",
+  Angola: "AOA",
+  Benin: "XOF",
+  Botswana: "BWP",
+  "Burkina Faso": "XOF",
+  Burundi: "BIF",
+  "Cabo Verde": "CVE",
+  Cameroon: "XAF",
+  "Central African Republic": "XAF",
+  Chad: "XAF",
+  Comoros: "KMF",
+  "Republic of Congo": "XAF",
+  "Côte d’Ivoire": "XOF",
+  "DR Congo": "CDF",
+  Djibouti: "DJF",
+  Egypt: "EGP",
+  "Equatorial Guinea": "XAF",
+  Eritrea: "ERN",
+  Eswatini: "SZL",
+  Ethiopia: "ETB",
+  Gabon: "XAF",
+  Gambia: "GMD",
+  Ghana: "GHS",
+  Guinea: "GNF",
+  "Guinea-Bissau": "XOF",
+  Kenya: "KES",
+  Lesotho: "LSL",
+  Liberia: "LRD",
+  Libya: "LYD",
+  Madagascar: "MGA",
+  Malawi: "MWK",
+  Mali: "XOF",
+  Mauritania: "MRU",
+  Mauritius: "MUR",
+  Morocco: "MAD",
+  Mozambique: "MZN",
+  Namibia: "NAD",
+  Niger: "XOF",
+  Nigeria: "NGN",
+  Rwanda: "RWF",
+  "São Tomé & Príncipe": "STN",
+  Senegal: "XOF",
+  Seychelles: "SCR",
+  "Sierra Leone": "SLE",
+  Somalia: "SOS",
+  "South Africa": "ZAR",
+  "South Sudan": "SSP",
+  Sudan: "SDG",
+  Tanzania: "TZS",
+  Togo: "XOF",
+  Tunisia: "TND",
+  Uganda: "UGX",
+  Zambia: "ZMW",
+  Zimbabwe: "ZWG",
+};
+
+/** Country → local currency code. Missing stays missing — we do not invent FX. */
+export function localCurrencyForCountry(country: string): string | null {
+  return LOCAL_CURRENCY_BY_COUNTRY[country] || null;
+}

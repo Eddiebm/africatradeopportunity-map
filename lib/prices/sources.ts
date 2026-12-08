@@ -1,4 +1,5 @@
 import { comtradeCodeByName } from "../africa-countries.ts";
+import { fetchAllowedJson } from "../http/allowlist.ts";
 import type { PriceQuote } from "./types.ts";
 import { CET_SOURCE, cetDuty, destinationVat, isEcowas } from "./tariffs.ts";
 
@@ -12,13 +13,12 @@ type ComtradeRow = {
 };
 
 async function fetchJson(url: string): Promise<unknown> {
-  const response = await fetch(url, {
-    headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (response.status === 429) throw new Error("RATE_LIMIT");
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
+  const result = await fetchAllowedJson(url);
+  if (!result.ok) {
+    if (result.error === "RATE_LIMIT" || result.status === 429) throw new Error("RATE_LIMIT");
+    throw new Error(result.error || `HTTP ${result.status}`);
+  }
+  return result.json;
 }
 
 export async function fetchUsdGhs(): Promise<PriceQuote> {

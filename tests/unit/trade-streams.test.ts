@@ -57,6 +57,11 @@ test("importer heading does not use supplier copy and vice versa", () => {
   assert.doesNotMatch(importer, /I am a supplier/i);
   assert.doesNotMatch(supplier, /I am an importer/i);
   assert.equal(streamLead("Ghana"), importer);
+  assert.equal(
+    streamLead("Kenya"),
+    "You come here to learn what Kenya imports from where in Africa",
+  );
+  assert.notEqual(streamLead("Kenya"), streamLead("Ghana"));
   assert.equal(streamRoleHeading("import", "Ghana"), "What Ghana imports from Africa");
   assert.equal(streamRoleHeading("supply", "Ghana"), supplier);
 });

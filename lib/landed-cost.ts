@@ -111,14 +111,16 @@ export function estimateDealEconomics(cost?: DealCostLines | null): DealEconomic
   };
 }
 
-export function moneyLabel(amount: number | null): string {
+export function moneyLabel(amount: number | null, currency = "USD"): string {
   if (amount == null) return "Unknown";
   const minor = toMinorUnits(amount);
   if (minor == null) return "Unknown";
-  return `$${fromMinorUnits(minor).toLocaleString(undefined, {
+  const formatted = fromMinorUnits(minor).toLocaleString(undefined, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
-  })}`;
+  });
+  if (!currency || currency === "USD") return `$${formatted}`;
+  return `${currency} ${formatted}`;
 }
 
 export type WorksheetLineId = "buy" | "sell" | "freight" | "border" | "loss" | "finance";
@@ -228,5 +230,120 @@ export function estimateWorksheetEconomics(inputs: WorksheetInputs): WorksheetEc
     excluded,
     knowledge: worksheetKnowledge(excluded),
     decision: implied != null && excluded.length === 0 ? "ARITHMETIC" : "HOLD",
+  };
+}
+
+export const SCENARIO_LINES = ["kg", "purchase", "freight", "tax", "sell", "spoilage"] as const;
+
+export type ScenarioLineId = (typeof SCENARIO_LINES)[number];
+
+export type ScenarioInputs = Record<ScenarioLineId, number | null>;
+
+export type ScenarioEconomics = {
+  landed: number | null;
+  surplus: number | null;
+  breakEven: number | null;
+  breakEvenPerKg: number | null;
+  excluded: ScenarioLineId[];
+  knowledge: KnowledgeState;
+  decision: "HOLD" | "SCENARIO";
+  label: "scenario";
+};
+
+const SCENARIO_COST_LINES: ScenarioLineId[] = ["purchase", "freight", "tax", "spoilage"];
+
+function scenarioKnowledge(excluded: ScenarioLineId[]): KnowledgeState {
+  if (excluded.length === SCENARIO_LINES.length) return "missing";
+  if (excluded.length > 0) return "not-yet-known";
+  return "supplied-unverified";
+}
+
+/**
+ * Local-currency trader scenario. Totals are integer minor units.
+ * Unknown lines stay unknown — never $0, never REFERENCE_LANES, never 12% spoilage.
+ */
+export function estimateScenarioEconomics(inputs: ScenarioInputs): ScenarioEconomics {
+  const collected: Record<ScenarioLineId, number | null> = {
+    kg: enteredWorksheetAmount(inputs.kg),
+    purchase: enteredWorksheetAmount(inputs.purchase),
+    freight: enteredWorksheetAmount(inputs.freight),
+    tax: enteredWorksheetAmount(inputs.tax),
+    sell: enteredWorksheetAmount(inputs.sell),
+    spoilage: enteredWorksheetAmount(inputs.spoilage),
+  };
+  const excluded = SCENARIO_LINES.filter((id) => collected[id] == null);
+  const purchase = collected.purchase;
+  const freight = collected.freight;
+  const tax = collected.tax;
+  const spoilage = collected.spoilage;
+  const sell = collected.sell;
+  const kg = collected.kg;
+
+  let landed: number | null = null;
+  const costsReady = SCENARIO_COST_LINES.every((id) => collected[id] != null);
+  if (costsReady && purchase != null && freight != null && tax != null && spoilage != null) {
+    const purchaseMinor = toMinorUnits(purchase);
+    const freightMinor = toMinorUnits(freight);
+    const taxMinor = toMinorUnits(tax);
+    if (purchaseMinor != null && freightMinor != null && taxMinor != null) {
+      const spoilageMinor = Math.round((purchaseMinor * spoilage) / 100);
+      landed = fromMinorUnits(purchaseMinor + freightMinor + taxMinor + spoilageMinor);
+    }
+  }
+
+  let surplus: number | null = null;
+  let breakEven: number | null = landed;
+  let breakEvenPerKg: number | null = null;
+  if (landed != null && sell != null) {
+    const landedMinor = toMinorUnits(landed);
+    const sellMinor = toMinorUnits(sell);
+    if (landedMinor != null && sellMinor != null) {
+      surplus = fromMinorUnits(sellMinor - landedMinor);
+    }
+  }
+  if (landed != null && kg != null && kg > 0) {
+    const landedMinor = toMinorUnits(landed);
+    if (landedMinor != null) {
+      breakEvenPerKg = fromMinorUnits(Math.round(landedMinor / kg));
+    }
+  }
+
+  const moneyExcluded = excluded.filter((id) => id !== "kg");
+  return {
+    landed,
+    surplus,
+    breakEven,
+    breakEvenPerKg,
+    excluded,
+    knowledge: scenarioKnowledge(excluded),
+    decision: surplus != null && moneyExcluded.length === 0 ? "SCENARIO" : "HOLD",
+    label: "scenario",
+  };
+}
+
+/** Schedule arithmetic hint only. Never auto-fills the tax amount. Freight missing blocks VAT. */
+export function scheduleTaxHint(input: {
+  purchase: number | null;
+  freight: number | null;
+  cetPct: number | null;
+  vatPct: number | null;
+}): { duty: number | null; vat: number | null; tax: number | null } {
+  const purchaseMinor = input.purchase == null ? null : toMinorUnits(input.purchase);
+  const freightMinor = input.freight == null ? null : toMinorUnits(input.freight);
+  const cet = input.cetPct;
+  const vatPct = input.vatPct;
+  let dutyMinor: number | null = null;
+  let vatMinor: number | null = null;
+  if (purchaseMinor != null && cet != null) {
+    dutyMinor = Math.round((purchaseMinor * cet) / 100);
+  }
+  if (purchaseMinor != null && freightMinor != null && dutyMinor != null && vatPct != null) {
+    vatMinor = Math.round(((purchaseMinor + freightMinor + dutyMinor) * vatPct) / 100);
+  }
+  const taxMinor = dutyMinor != null && vatMinor != null ? dutyMinor + vatMinor : null;
+  return {
+    duty: dutyMinor == null ? null : fromMinorUnits(dutyMinor),
+    vat: vatMinor == null ? null : fromMinorUnits(vatMinor),
+    tax: taxMinor == null ? null : fromMinorUnits(taxMinor),
   };
 }

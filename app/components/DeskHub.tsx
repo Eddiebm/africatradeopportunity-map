@@ -13,8 +13,11 @@ import {
   EMAIL_UNVERIFIED_COPY,
   resolveHomeCountry,
 } from "../../lib/desk-hub";
-import { sourcedCostOffers } from "../../lib/intelligence/cost-offers";
+import { costOffersForSelection } from "../../lib/intelligence/cost-offers";
+import { selectionCoverage } from "../../lib/intelligence/coverage";
 import { type CountryDesk } from "../../lib/intelligence/desk";
+import { localCurrencyForCountry } from "../../lib/money";
+import { resolveHs } from "../../lib/prices/catalog";
 import { groupAfricanOrigins } from "../../lib/intelligence/origins";
 import { collectPhysicalPlaces, placeKindLabel } from "../../lib/intelligence/places";
 import { boardsFor } from "../../lib/opportunities/boards";
@@ -33,12 +36,13 @@ import {
   streamMarketsKicker,
   streamOriginsKicker,
   streamPredictionHeading,
+  streamRoleHeading,
   streamSwitchLabel,
-  streamWorksheetLabels,
   wantFromStream,
   type TradeStream,
 } from "../../lib/trade-streams";
 import CostStack from "./CostStack";
+import CoverageReport from "./CoverageReport";
 import OurPrediction from "./OurPrediction";
 
 const HOMES = africaCountries.map(([name]) => name);
@@ -129,8 +133,16 @@ export default function DeskHub(props: {
   const avoidCards = (desk?.avoid || []).filter((card) => card.id !== "desk-complete");
   const deskComplete = (desk?.avoid || []).find((card) => card.id === "desk-complete");
   const markets = stream && want ? collectPhysicalPlaces(cards, want) : [];
-  const costOffers = sourcedCostOffers(cards);
-  const labels = stream ? streamWorksheetLabels(stream) : null;
+  const currency = localCurrencyForCountry(home) || "local";
+  const hs = resolveHs(shown);
+  const costOffers = costOffersForSelection(cards, hs, home);
+  const coverage = selectionCoverage({
+    home: home || "this country",
+    product: shown,
+    originCount: originGroups.length || (stream === "supply" ? cards.length : 0),
+    cards,
+    offers: costOffers,
+  });
   const empty = stream ? streamEmptyCopy(stream, home || "this country", shown) : null;
   const marketEmpty = stream ? streamEmptyMarketCopy(stream, home || "this country", shown) : null;
 
@@ -288,24 +300,18 @@ export default function DeskHub(props: {
         </section>
       ) : null}
 
-      {stream && labels && cards.length ? (
-        <CostStack
-          id="costs"
-          className="desk-section worksheet"
-          kicker="POTENTIAL COSTS AND PROFITS"
-          heading={streamCostsKicker(stream)}
-          offers={costOffers}
-          labels={labels}
-        />
-      ) : stream && labels ? (
-        <section className="desk-section worksheet" id="costs">
-          <p>POTENTIAL COSTS AND PROFITS</p>
-          <h2>{streamCostsKicker(stream)}</h2>
-          <div className="report-empty">
-            <b>No sourced corridor — we will not invent costs or profit</b>
-            <span>{DESK_EMPTY.costs}</span>
-          </div>
-        </section>
+      {stream ? (
+        <>
+          <CoverageReport report={coverage} className="desk-section coverage-report" />
+          <CostStack
+            id="costs"
+            className="desk-section worksheet"
+            kicker="SCENARIO"
+            heading={streamCostsKicker(stream)}
+            offers={costOffers}
+            currency={currency}
+          />
+        </>
       ) : null}
 
       {stream ? (

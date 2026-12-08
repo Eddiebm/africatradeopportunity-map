@@ -61,22 +61,39 @@ export default function OurPrediction({
   const empty = emptyPredictionCopy(country, display);
   const hs = resolveHs(product);
   const [outlook, setOutlook] = useState<Outlook | null>(null);
+  const [error, setError] = useState("");
+  const [asOf, setAsOf] = useState("");
+  const [recordStatus, setRecordStatus] = useState("");
   const [status, setStatus] = useState<"empty" | "loading" | "ready" | "missing">(sourced && hs ? "loading" : "empty");
 
   useEffect(() => {
     if (!sourced || !hs || !country) {
       setOutlook(null);
+      setError("");
+      setAsOf("");
+      setRecordStatus("");
       setStatus("empty");
       return;
     }
     const ac = new AbortController();
     setOutlook(null);
+    setError("");
+    setAsOf("");
+    setRecordStatus("");
     setStatus("loading");
     fetch(`/api/import-intelligence?country=${encodeURIComponent(country)}&hs=${encodeURIComponent(hs)}`, {
       signal: ac.signal,
     })
       .then((response) => response.json())
-      .then((data: Intel & { error?: string }) => {
+      .then((data: Intel & { error?: string; recordStatus?: string; asOf?: string }) => {
+        if (data.error && !data.outlook) {
+          setOutlook(null);
+          setError(data.error);
+          setStatus("missing");
+          return;
+        }
+        setAsOf(data.asOf || "");
+        setRecordStatus(data.recordStatus || "");
         const next = data.outlook;
         if (
           next &&
@@ -95,6 +112,7 @@ export default function OurPrediction({
       .catch((err) => {
         if (err?.name !== "AbortError") {
           setOutlook(null);
+          setError("");
           setStatus("missing");
         }
       });
@@ -121,8 +139,8 @@ export default function OurPrediction({
           <h2>{title}</h2>
         </div>
         <div className="report-empty">
-          <b>{empty.title}</b>
-          <span>{empty.body}</span>
+          <b>{error || empty.title}</b>
+          <span>{error ? "We will not invent a chart." : empty.body}</span>
         </div>
       </section>
     );
@@ -141,7 +159,10 @@ export default function OurPrediction({
       <div className="report-kicker">
         <h2>{title}</h2>
       </div>
-      <p className="prediction-kicker">{model.inHouse ? "In-house outlook" : model.name}</p>
+      <p className="prediction-kicker">
+        {model.inHouse ? "In-house outlook" : model.name}
+        {recordStatus === "last-good" && asOf ? ` · last-good as of ${asOf}` : asOf ? ` · as of ${asOf}` : ""}
+      </p>
       <b className="prediction-figure">{usd(outlook.value)}</b>
       <p className="prediction-dir">
         {direction} in {outlook.nextYear} · {(outlook.growthRate * 100).toFixed(1)}%

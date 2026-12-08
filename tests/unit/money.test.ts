@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { goodsTotalFromQuote, parseMoneyMajor, parsePositiveQuantity, toMinorUnits } from "../../lib/money.ts";
+import { goodsTotalFromQuote, localCurrencyForCountry, parseMoneyMajor, parsePositiveQuantity, toMinorUnits } from "../../lib/money.ts";
 
 test("blank money and quantity stay unknown, not 0", () => {
   assert.equal(parseMoneyMajor(""), null);
@@ -18,4 +18,9 @@ test("known quote total is integer minor units, not an IEEE product", () => {
   assert.equal(toMinorUnits(19.99), 1999);
   assert.equal(total.minor, 5997);
   assert.equal(total.major, 59.97);
+});
+
+test("local currency labels Ghana GHS without inventing an FX rate", () => {
+  assert.equal(localCurrencyForCountry("Ghana"), "GHS");
+  assert.equal(localCurrencyForCountry("Kenya"), "KES");
 });

@@ -165,6 +165,13 @@
 .worksheet-grid{display:grid;grid-template-columns:1fr;gap:14px}
 .worksheet-grid label{font-size:16px;color:#3d4a42}
 .worksheet-grid input{display:block;width:100%;margin-top:8px;padding:12px 14px;min-height:48px;border:1px solid var(--line);background:#faf9f4;font-size:16px}
+.coverage-report ul{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.coverage-report li{border:1px solid var(--line);padding:12px 14px}
+.coverage-report li.missing{background:#f4f1ea}
+.coverage-report li.present{background:#faf9f4}
+.coverage-report li b{display:block;font-size:16px;text-transform:capitalize}
+.coverage-report li span{display:block;margin-top:4px;font-size:16px;line-height:1.45;color:#5d6b62}
+.scenario-form{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 .worksheet-result{margin-top:16px;background:var(--forest);color:#f7f4eb;padding:20px;display:grid;grid-template-columns:1fr;gap:16px}
 .worksheet-result.hold{background:#5b4a2e}
 .worksheet-result small{font-size:13px;letter-spacing:.04em}
@@ -196,7 +203,7 @@
 .report-honest,.report-state,.report-section,.report-empty{margin-left:5vw;margin-right:5vw}
 .report-section{padding:22px}
 .worksheet-grid{grid-template-columns:1fr 1fr}
-.worksheet-result{grid-template-columns:1fr 1fr}
+.worksheet-result{grid-template-columns:1fr 1fr 1fr}
 .worksheet-result p{grid-column:1/-1}
 .boards{grid-template-columns:1fr 1fr}
 .report-foot{padding:25px 5vw;display:flex;justify-content:space-between;align-items:baseline}

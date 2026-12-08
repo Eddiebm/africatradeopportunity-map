@@ -80,11 +80,11 @@ test("dashboard hub lists every surface and keeps unknown money unknown", () => 
   assert.match(hub, /EMAIL_UNVERIFIED_COPY/);
   assert.match(hub, /OurPrediction/);
   assert.match(hub, /CostStack/);
-  assert.match(hub, /sourcedCostOffers/);
+  assert.match(hub, /costOffersForSelection/);
   assert.match(hub, /collectPhysicalPlaces/);
-  assert.match(stack, /estimateWorksheetEconomics/);
+  assert.match(stack, /estimateScenarioEconomics/);
   assert.match(stack, /placeholder="Unknown"/);
-  assert.match(stack, /Your figure \(optional\)/);
+  assert.match(stack, /Scenario, not a quote, not TradeSafe profit/);
   assert.doesNotMatch(hub, /useState\(0\)/);
   assert.doesNotMatch(hub, /KYC complete/i);
   assert.match(hub, /not a completed KYC check/i);

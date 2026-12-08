@@ -2,18 +2,19 @@
 
 import { useMemo, useState } from "react";
 import {
-  costHoldCopy,
   costStackLines,
   extraPrintOffers,
+  scenarioHoldCopy,
   type SourcedCostOffer,
 } from "../../lib/intelligence/cost-offers";
 import { type ClaimStatus, knowledgeLabel } from "../../lib/intelligence/types";
 import {
-  estimateWorksheetEconomics,
+  estimateScenarioEconomics,
   moneyLabel,
   parseWorksheetField,
-  WORKSHEET_LINES,
-  type WorksheetLineId,
+  scheduleTaxHint,
+  SCENARIO_LINES,
+  type ScenarioLineId,
 } from "../../lib/landed-cost";
 
 function statusLabel(status: ClaimStatus): string {
@@ -67,14 +68,35 @@ function OfferBody({ offer }: { offer: SourcedCostOffer }) {
   );
 }
 
-const EMPTY_OVERRIDES: Record<WorksheetLineId, string> = {
-  buy: "",
-  sell: "",
+const EMPTY_SCENARIO: Record<ScenarioLineId, string> = {
+  kg: "",
+  purchase: "",
   freight: "",
-  border: "",
-  loss: "",
-  finance: "",
+  tax: "",
+  sell: "",
+  spoilage: "",
 };
+
+function scenarioLineLabel(id: ScenarioLineId, currency: string): string {
+  switch (id) {
+    case "kg":
+      return "Quantity (kg)";
+    case "purchase":
+      return `Purchase (${currency})`;
+    case "freight":
+      return `Freight (${currency})`;
+    case "tax":
+      return `Tax / duty / VAT (${currency})`;
+    case "sell":
+      return `Expected sale (${currency})`;
+    case "spoilage":
+      return "Spoilage (%)";
+    default: {
+      const _never: never = id;
+      return _never;
+    }
+  }
+}
 
 export default function CostStack(props: {
   id: string;
@@ -82,31 +104,32 @@ export default function CostStack(props: {
   kicker?: string;
   heading: string;
   offers: SourcedCostOffer[];
-  labels: Record<WorksheetLineId, string>;
+  currency: string;
 }) {
-  const [overrides, setOverrides] = useState<Record<WorksheetLineId, string>>(EMPTY_OVERRIDES);
+  const [overrides, setOverrides] = useState<Record<ScenarioLineId, string>>(EMPTY_SCENARIO);
   const lines = costStackLines(props.offers);
   const printOffers = extraPrintOffers(props.offers);
-  const worksheet = useMemo(
-    () =>
-      estimateWorksheetEconomics({
-        buy: parseWorksheetField(overrides.buy),
-        sell: parseWorksheetField(overrides.sell),
-        freight: parseWorksheetField(overrides.freight),
-        border: parseWorksheetField(overrides.border),
-        loss: parseWorksheetField(overrides.loss),
-        finance: parseWorksheetField(overrides.finance),
-      }),
-    [overrides],
-  );
+  const cetPct = props.offers.find((offer) => offer.id.startsWith("cet:") && offer.ratePct != null)?.ratePct ?? null;
+  const vatPct = props.offers.find((offer) => offer.id.startsWith("vat:") && offer.ratePct != null)?.ratePct ?? null;
+  const parsed = {
+    kg: parseWorksheetField(overrides.kg),
+    purchase: parseWorksheetField(overrides.purchase),
+    freight: parseWorksheetField(overrides.freight),
+    tax: parseWorksheetField(overrides.tax),
+    sell: parseWorksheetField(overrides.sell),
+    spoilage: parseWorksheetField(overrides.spoilage),
+  };
+  const worksheet = useMemo(() => estimateScenarioEconomics(parsed), [overrides]);
+  const hint = scheduleTaxHint({
+    purchase: parsed.purchase,
+    freight: parsed.freight,
+    cetPct,
+    vatPct,
+  });
 
-  function lineTitle(id: WorksheetLineId): string {
-    return props.labels[id].replace(/\s*\(\$\)$/, "").replace(/\s*\(%\)$/, "");
-  }
-
-  const hold = costHoldCopy({
-    offeredTitles: lines.filter((line) => line.kind === "offered").map((line) => lineTitle(line.id)),
-    unknownTitles: worksheet.excluded.map(lineTitle),
+  const hold = scenarioHoldCopy({
+    currency: props.currency,
+    unknownTitles: worksheet.excluded.map((id) => scenarioLineLabel(id, props.currency)),
     decision: worksheet.decision,
   });
 
@@ -117,13 +140,13 @@ export default function CostStack(props: {
         <h2>{props.heading}</h2>
       </div>
       <p className="report-note">
-        We offer sourced public print. Holes are research gaps, not homework. Empty is unknown, not
-        $0. Not a quote, not escrow, and not a TradeSafe price.
+        Scenario, not a quote, not TradeSafe profit. Type kg and money in {props.currency}. Pre-filled percents are
+        cited schedules only — amounts stay blank until you type them. Empty is unknown, not $0.
       </p>
       <ul className="cost-stack">
         {lines.map((line) => (
           <li key={line.id} className={line.kind}>
-            <b>{lineTitle(line.id)}</b>
+            <b>{line.title}</b>
             <em>{kindLabel(line.kind)}</em>
             {line.offers.map((offer) => (
               <OfferBody offer={offer} key={offer.id} />
@@ -144,24 +167,42 @@ export default function CostStack(props: {
       ) : null}
       <div className={`worksheet-result${worksheet.decision === "HOLD" ? " hold" : ""}`}>
         <span>
-          <small>POTENTIAL COST</small>
-          <b>{moneyLabel(worksheet.landed)}</b>
+          <small>SCENARIO LANDED COST</small>
+          <b>{moneyLabel(worksheet.landed, props.currency)}</b>
         </span>
         <span>
-          <small>POTENTIAL PROFIT</small>
-          <b>{moneyLabel(worksheet.implied)}</b>
+          <small>SCENARIO SURPLUS</small>
+          <b>{moneyLabel(worksheet.surplus, props.currency)}</b>
         </span>
+        <span>
+          <small>SCENARIO BREAK-EVEN</small>
+          <b>{moneyLabel(worksheet.breakEven, props.currency)}</b>
+        </span>
+        {worksheet.breakEvenPerKg != null ? (
+          <span>
+            <small>BREAK-EVEN PER KG</small>
+            <b>{moneyLabel(worksheet.breakEvenPerKg, props.currency)}</b>
+          </span>
+        ) : null}
         <p>{hold}</p>
       </div>
-      <details className="your-figure">
-        <summary>Your figure (optional)</summary>
-        <p className="report-note">
-          Only if you already have a number. This is not required to see the desk.
-        </p>
+      <div className="scenario-form">
+        <p className="report-note">Your figures. Optional. This is a scenario, not a binding quote.</p>
+        {cetPct != null || vatPct != null ? (
+          <p className="report-note">
+            Cited schedule: {cetPct != null ? `CET ${cetPct}%` : "CET unknown"}
+            {vatPct != null ? ` · VAT ${vatPct}%` : " · VAT unknown"}. Amounts are not filled.
+            {hint.tax != null
+              ? ` If you apply those percents to the purchase and freight you typed, schedule arithmetic would be ${moneyLabel(hint.tax, props.currency)} — type it into tax if you want it in the scenario.`
+              : hint.duty != null
+                ? ` CET on the purchase you typed would be ${moneyLabel(hint.duty, props.currency)}; VAT still needs freight.`
+                : ""}
+          </p>
+        ) : null}
         <div className="worksheet-grid">
-          {WORKSHEET_LINES.map((id) => (
+          {SCENARIO_LINES.map((id) => (
             <label key={id}>
-              {props.labels[id]}
+              {scenarioLineLabel(id, props.currency)}
               <input
                 type="number"
                 min={0}
@@ -173,7 +214,7 @@ export default function CostStack(props: {
             </label>
           ))}
         </div>
-      </details>
+      </div>
     </section>
   );
 }
